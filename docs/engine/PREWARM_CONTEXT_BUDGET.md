@@ -7,15 +7,13 @@ cache**, which maps to **8,192 context tokens** using the repository's
 conservative 9.5 KiB/token estimate. They do not initialize at the device
 tier's 32K-131K maximum.
 
-Speculative prewarm is skipped when either condition is true:
-
-- kernel-reported device RAM is at most 4 GiB;
-- current memory pressure is `WARNING`, `CRITICAL`, or `EMERGENCY`.
+All prewarm APIs require at least 8 GB (8,000,000,000 bytes) of Android
+kernel-reported total RAM. On eligible devices, speculative prewarm is skipped
+when current memory pressure is `WARNING`, `CRITICAL`, or `EMERGENCY`.
 
 An app that knows its next workload may call
-`prewarmForContext(maxTokens, backend)`. This is an explicit opt-in on low-RAM
-devices, although the service still clamps the request to its live pressure
-ceiling. The SDK accepts 128-32,768 tokens for both prewarm and session
+`prewarmForContext(maxTokens, backend)`. The service clamps explicit requests
+to its live pressure ceiling. The SDK accepts 128-32,768 tokens for both prewarm and session
 configuration, so an app can request a larger context than the 8K automatic
 budget when its actual input requires one.
 

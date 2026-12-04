@@ -473,6 +473,17 @@ class ServiceBinder(
      */
     private fun authorizeCall(): CallerIdentity = authorizeCall(cost = 1.0)
 
+    private fun authorizeInferenceCall(cost: Double = 1.0): CallerIdentity {
+        val identity = authorizeCall(cost)
+        if (memoryBudget.isBelowInferenceRamFloor) {
+            throw typedBinderException(
+                MindlayerErrorCode.NOT_SUPPORTED,
+                "Mindlayer requires at least 8 GB of Android kernel-reported total RAM",
+            )
+        }
+        return identity
+    }
+
     /**
      * F-064: cost-weighted authz. Cheap status/info AIDL methods pass a
      * fractional [cost] so a polling dashboard or health monitor doesn't burn
@@ -1132,7 +1143,7 @@ class ServiceBinder(
     // ---- Session management ------------------------------------------------
 
     override fun createSession(config: SessionConfig): String {
-        val identity = authorizeCall()
+        val identity = authorizeInferenceCall()
         val uid = Binder.getCallingUid()
         val ownerToken = requireRegisteredClient()
         // M1: validate at the binder boundary BEFORE any expensive native
@@ -1441,7 +1452,7 @@ class ServiceBinder(
         // a successful return from `orchestrator.infer(...)`.
         var handedOff = false
         try {
-            val identity = authorizeCall()
+            val identity = authorizeInferenceCall()
             val uid = Binder.getCallingUid()
             val ownerToken = requireRegisteredClient()
 
@@ -1596,7 +1607,7 @@ class ServiceBinder(
         val parts = media ?: emptyList()
         var handedOff = false
         try {
-            val identity = authorizeCall()
+            val identity = authorizeInferenceCall()
             val uid = Binder.getCallingUid()
             val ownerToken = requireRegisteredClient()
 
@@ -1730,7 +1741,7 @@ class ServiceBinder(
         var handedOff = false
         var lifecycleLock: ReentrantLock? = null
         try {
-        val identity = authorizeCall()
+        val identity = authorizeInferenceCall()
         val uid = Binder.getCallingUid()
         val ownerToken = requireRegisteredClient()
         try {
@@ -2448,7 +2459,7 @@ class ServiceBinder(
 
     override fun prewarm(backend: String?) {
         val identity = try {
-            authorizeCall()
+            authorizeInferenceCall()
         } catch (e: SecurityException) {
             // `prewarm` is `oneway` so RemoteException doesn't propagate. We
             // still want the authz failure visible in our own log so that
@@ -2484,12 +2495,11 @@ class ServiceBinder(
     /**
      * Context-aware, fire-and-forget prewarm. Unlike legacy [prewarm], an app
      * opts into the allocation and names the session context it expects.
-     * Low-RAM devices may use this API deliberately even though speculative
-     * no-budget prewarming is disabled there.
+     * The same device RAM floor applies to every prewarm entry point.
      */
     override fun prewarmForContext(backend: String?, maxTokens: Int) {
         val identity = try {
-            authorizeCall()
+            authorizeInferenceCall()
         } catch (e: SecurityException) {
             MindlayerLog.w(TAG, "prewarmForContext rejected at authz gate: ${e.message}")
             return
@@ -2608,7 +2618,7 @@ class ServiceBinder(
      * calls coalesce on the same in-flight init job.
      */
     override fun prewarmAndAwait(backend: String?, timeoutMs: Long): String {
-        val identity = authorizeCall()
+        val identity = authorizeInferenceCall()
         val safeBackend = try {
             IpcInputValidator.validateBackendName(backend)
         } catch (e: IllegalArgumentException) {
@@ -2767,7 +2777,7 @@ class ServiceBinder(
                 memoryPressure = memSnapshot.pressure.name,
                 availableRamMb = memSnapshot.availableMb,
                 totalRamMb = memSnapshot.totalMb,
-                maxSessions = memoryBudget.deviceTier.maxSessions,
+                maxSessions = if (memoryBudget.isBelowInferenceRamFloor) 0 else memoryBudget.deviceTier.maxSessions,
                 headroom = thermalSample?.headroom10s,
             )
         } else {
@@ -2783,7 +2793,7 @@ class ServiceBinder(
                 memoryPressure = "NORMAL",
                 availableRamMb = 0L,
                 totalRamMb = 0L,
-                maxSessions = memoryBudget.deviceTier.maxSessions,
+                maxSessions = if (memoryBudget.isBelowInferenceRamFloor) 0 else memoryBudget.deviceTier.maxSessions,
                 headroom = null,
             )
         }
@@ -2835,7 +2845,7 @@ class ServiceBinder(
             modelId = modelId,
             modelSizeBytes = modelSize,
             backend = engineManager.currentBackend,
-            maxTokens = engineManager.maxTokens ?: 4096,
+            maxTokens = if (memoryBudget.isBelowInferenceRamFloor) 0 else engineManager.maxTokens ?: 4096,
             initTimeSeconds = engineManager.initTimeSeconds,
             lastPrefillToksPerSec = latestThroughput.first,
             lastDecodeToksPerSec = latestThroughput.second,
@@ -2847,7 +2857,8 @@ class ServiceBinder(
         // budget. Still gated by authorizeCall so unapproved peers receive
         // CONSENT_REQUIRED rather than getting a free fingerprinting endpoint.
         authorizeCall(cost = 0.25)
-        val coord = embeddingCoordinator
+        val inferenceSupported = !memoryBudget.isBelowInferenceRamFloor
+        val coord = embeddingCoordinator.takeIf { inferenceSupported }
         // FEATURE_EMBEDDINGS is conditional on TWO independent signals:
         //   1. A real embedding model is installed (defaultModelOrNull != null)
         //   2. The backend is production-ready (EmbeddingFeatureFlags.IS_PRODUCTION_READY)
@@ -2870,15 +2881,18 @@ class ServiceBinder(
         // Capability-aware SDKs then exercise the OCR API safely on
         // supported devices and degrade silently on devices that lack
         // the bundle.
-        val effectiveFeatures = if (
-            ocrSessionManager.isProductionReady &&
-            ocrSessionManager.isEngineReady()
-        ) {
-            baseFeatures +
+        val effectiveFeatures = when {
+            !inferenceSupported -> setOf(
+                com.adsamcik.mindlayer.ServiceCapabilities.FEATURE_TYPED_ERRORS,
+                com.adsamcik.mindlayer.ServiceCapabilities.FEATURE_TYPED_DIAGNOSTICS,
+                com.adsamcik.mindlayer.ServiceCapabilities.FEATURE_HEALTH_CHECK,
+                com.adsamcik.mindlayer.ServiceCapabilities.FEATURE_MODEL_READINESS,
+                com.adsamcik.mindlayer.ServiceCapabilities.FEATURE_IDLE_RELEASE,
+            )
+            ocrSessionManager.isProductionReady && ocrSessionManager.isEngineReady() -> baseFeatures +
                 com.adsamcik.mindlayer.ServiceCapabilities.FEATURE_OCR_SESSION +
                 com.adsamcik.mindlayer.ServiceCapabilities.FEATURE_OCR_IMAGE_ONESHOT
-        } else {
-            baseFeatures
+            else -> baseFeatures
         }
         // android.os.SharedMemory was introduced in API 27 (O_MR1). On API
         // 26 the SHM path in EmbeddingCoordinator.embedBatchShm cannot be
@@ -2893,14 +2907,14 @@ class ServiceBinder(
             maxToolRounds = com.adsamcik.mindlayer.service.engine.InferenceOrchestrator.MAX_TOOL_ROUNDS,
             maxToolArgsLen = com.adsamcik.mindlayer.service.engine.InferenceOrchestrator.MAX_TOOL_ARGS_LEN,
             maxRequestsPerMinute = RateLimiter.DEFAULT_RPM,
-            maxConcurrentInferences = RateLimiter.DEFAULT_MAX_CONCURRENT,
-            maxConcurrentSessions = memoryBudget.deviceTier.maxSessions,
+            maxConcurrentInferences = if (inferenceSupported) RateLimiter.DEFAULT_MAX_CONCURRENT else 0,
+            maxConcurrentSessions = if (inferenceSupported) memoryBudget.deviceTier.maxSessions else 0,
             maxSessionExpirationMs = IpcInputValidator.MAX_SESSION_EXPIRATION_MS,
             // Effective cap (engine constraint), not the wire ceiling.
             // Today: at most 1 image + 1 audio per request. When litert-lm
             // #1874 lifts multi-image, this rises with the validator caps.
-            maxMediaPartsPerRequest = MAX_MEDIA_PARTS_PER_REQUEST,
-            maxTotalMediaBytesPerRequest = IpcInputValidator.MAX_TOTAL_MEDIA_BYTES_PER_REQUEST,
+            maxMediaPartsPerRequest = if (inferenceSupported) MAX_MEDIA_PARTS_PER_REQUEST else 0,
+            maxTotalMediaBytesPerRequest = if (inferenceSupported) IpcInputValidator.MAX_TOTAL_MEDIA_BYTES_PER_REQUEST else 0L,
             maxEmbeddingBatchInline = if (embeddingsLive) coord.maxBatchInline else 0,
             maxEmbeddingBatchShm = if (embeddingsLive && shmSupported) coord.maxBatchShm else 0,
             maxEmbeddingBatchTotal = if (embeddingsLive) coord.maxBatchTotal else 0,
@@ -2961,7 +2975,7 @@ class ServiceBinder(
 
 
     override fun embed(req: com.adsamcik.mindlayer.EmbeddingRequest): com.adsamcik.mindlayer.EmbeddingResult {
-        authorizeCall(cost = 1.0)
+        authorizeInferenceCall()
         validateEmbeddingRequestOrThrow(req)
         val uid = Binder.getCallingUid()
         val requestId = "emb-$uid-${UUID.randomUUID()}"
@@ -2971,7 +2985,7 @@ class ServiceBinder(
     }
 
     override fun embedBatch(reqs: List<com.adsamcik.mindlayer.EmbeddingRequest>?): com.adsamcik.mindlayer.EmbeddingBatchResult {
-        authorizeCall(cost = ((reqs?.size ?: 0) * 0.5).coerceAtMost(RateLimiter.MAX_COST))
+        authorizeInferenceCall(cost = ((reqs?.size ?: 0) * 0.5).coerceAtMost(RateLimiter.MAX_COST))
         val list = reqs ?: emptyList()
         validateEmbeddingRequestsOrThrow(list, requireEmbeddingCoordinator().maxBatchInline)
         val uid = Binder.getCallingUid()
@@ -2982,7 +2996,7 @@ class ServiceBinder(
     }
 
     override fun embedBatchShm(reqs: List<com.adsamcik.mindlayer.EmbeddingRequest>?): com.adsamcik.mindlayer.EmbeddingBatchTransfer {
-        authorizeCall(cost = ((reqs?.size ?: 0) * 0.5).coerceAtMost(RateLimiter.MAX_COST))
+        authorizeInferenceCall(cost = ((reqs?.size ?: 0) * 0.5).coerceAtMost(RateLimiter.MAX_COST))
         // android.os.SharedMemory (used by EmbeddingCoordinator.embedBatchShm
         // via SharedMemoryPool.acquireBlob) requires API 27. ServiceCapabilities
         // advertises maxEmbeddingBatchShm=0 on API 26 so capability-aware SDKs
@@ -3005,7 +3019,7 @@ class ServiceBinder(
     }
 
     override fun embedBatchDeferred(reqs: List<com.adsamcik.mindlayer.EmbeddingRequest>?): DeferredHandle {
-        val identity = authorizeCall(cost = 0.5)
+        val identity = authorizeInferenceCall(cost = 0.5)
         val ownerToken = requireRegisteredClient()
         val list = reqs ?: emptyList()
         validateEmbeddingRequestsOrThrow(list, requireEmbeddingCoordinator().maxBatchTotal)
@@ -3060,7 +3074,7 @@ class ServiceBinder(
     // ─────────────────────────────────────────────────────────────────────
 
     override fun createOcrSession(cfg: com.adsamcik.mindlayer.OcrSessionConfig): String {
-        authorizeCall(cost = 1.0)
+        authorizeInferenceCall()
         return ocrEndpoints.createOcrSession(cfg)
     }
 
@@ -3069,7 +3083,12 @@ class ServiceBinder(
         frame: com.adsamcik.mindlayer.MediaPart,
         meta: com.adsamcik.mindlayer.OcrFrameMeta,
     ): com.adsamcik.mindlayer.OcrFrameAck {
-        authorizeCall(cost = 0.15)
+        try {
+            authorizeInferenceCall(cost = 0.15)
+        } catch (e: SecurityException) {
+            runCatching { frame.source.close() }
+            throw e
+        }
         return ocrEndpoints.pushOcrFrame(sessionId, frame, meta)
     }
 
@@ -3087,7 +3106,7 @@ class ServiceBinder(
     }
 
     override fun finalizeOcrSession(sessionId: String) {
-        authorizeCall(cost = 1.0)
+        authorizeInferenceCall()
         ocrEndpoints.finalizeOcrSession(sessionId)
     }
 
@@ -3112,6 +3131,8 @@ class ServiceBinder(
      * cost (no session record, no event pipe, no fusion accumulator).
      *
      * Wire errors:
+     *  - [com.adsamcik.mindlayer.shared.MindlayerErrorCode.NOT_SUPPORTED]
+     *    when the device is below the Mindlayer RAM floor.
      *  - [com.adsamcik.mindlayer.shared.MindlayerErrorCode.INVALID_REQUEST]
      *    on validator failure or MediaPart decode failure
      *    (BitmapFactory returned null, pixel-bomb guard, wrong KIND).
@@ -3136,7 +3157,12 @@ class ServiceBinder(
         options: com.adsamcik.mindlayer.OcrImageOptions,
     ): com.adsamcik.mindlayer.OcrImageResult {
         val totalStartedNs = System.nanoTime()
-        authorizeCall(cost = 1.0)
+        try {
+            authorizeInferenceCall()
+        } catch (e: SecurityException) {
+            runCatching { image.source.close() }
+            throw e
+        }
         try {
             IpcInputValidator.validateOcrImageOptions(options)
         } catch (e: IllegalArgumentException) {
@@ -3872,7 +3898,11 @@ class ServiceBinder(
     }
     override fun getModelReadiness(): com.adsamcik.mindlayer.ModelReadinessSnapshot {
         authorizeCall(cost = 0.25)
-        return modelReadinessSnapshot()
+        return if (memoryBudget.isBelowInferenceRamFloor) {
+            RuntimeModelReadiness.unsupportedDeviceMemory()
+        } else {
+            modelReadinessSnapshot()
+        }
     }
 
     override fun getModelSetupAction(family: String?): com.adsamcik.mindlayer.ModelSetupAction? {
@@ -3891,6 +3921,7 @@ class ServiceBinder(
                 "Unsupported model family",
             )
         }
+        if (memoryBudget.isBelowInferenceRamFloor) return null
         val intent = android.content.Intent().apply {
             component = android.content.ComponentName(
                 context.packageName,

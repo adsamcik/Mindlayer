@@ -20,9 +20,9 @@ The benchmark has two cooperating pieces:
 
 ## Recommended device and setup
 
-Use one unlocked physical Android 17 (API 37) phone with at least 8 GB-tier
-kernel `MemTotal` (6,800 MiB or more). A larger device is fine: this run is for
-measuring the current implementation, not proving every RAM tier safe.
+Use one unlocked physical Android 17 (API 37) phone with Android kernel
+`MemTotal` of at least 8 GB (8,000,000,000 bytes). A higher threshold in whole
+MiB is available for measuring a specific device class.
 
 Before running:
 

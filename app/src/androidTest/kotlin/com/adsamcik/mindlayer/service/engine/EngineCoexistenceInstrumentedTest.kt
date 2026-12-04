@@ -40,7 +40,7 @@ import java.io.File
  *     session.
  *   - OcrSessionManager + OcrTokenStreamWriter end-to-end intake
  *     -> recognition -> event emission pipeline.
- *   - When PaddleOCR AI Pack assets are provisioned, the production
+ *   - On eligible devices with PaddleOCR AI Pack assets provisioned, the production
  *     backend loads real models and runs recognise() on a Canvas fixture
  *     frame in the same process as the LiteRT embedding backend.
  *
@@ -200,6 +200,7 @@ class EngineCoexistenceInstrumentedTest {
     @Test
     @SdkSuppress(minSdkVersion = 33)
     fun paddleocr_production_backend_loads_real_ai_pack_assets() = runBlocking {
+        assumeInferenceRamFloor(context)
         val assetList = context.assets.list("")?.toList().orEmpty()
         assumeTrue(
             "PaddleOCR AI Pack manifest not mirrored into the test APK; configure " +

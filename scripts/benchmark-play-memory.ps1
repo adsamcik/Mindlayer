@@ -56,8 +56,9 @@ param(
     [int]$DetailedSampleIntervalMs = 2000,
     [ValidateRange(33, 99)]
     [int]$MinimumApiLevel = 37,
-    [ValidateRange(3200, 65536)]
-    [int]$MinimumDeviceRamMiB = 6800,
+    # Optional stricter threshold, specified in whole MiB.
+    [ValidateRange(7630, 65536)]
+    [int]$MinimumDeviceRamMiB,
     [ValidateRange(5000, 120000)]
     [int]$CachedWaitMs = 30000,
     [ValidateRange(1000, 30000)]
@@ -532,9 +533,14 @@ $deviceMem = Convert-KeyValueKb $meminfoText
 $memTotalKb = Get-MapValue $deviceMem 'MemTotal'
 $memAvailableKb = Get-MapValue $deviceMem 'MemAvailable'
 if ($null -eq $memTotalKb) { throw 'Unable to read MemTotal from the device.' }
+$requiredMemTotalKb = if ($PSBoundParameters.ContainsKey('MinimumDeviceRamMiB')) {
+    [long]$MinimumDeviceRamMiB * 1024
+} else {
+    7812500L # 8,000,000,000 bytes
+}
 $memTotalMiB = [math]::Floor($memTotalKb / 1024.0)
-if ($memTotalMiB -lt $MinimumDeviceRamMiB) {
-    throw "Device exposes only $memTotalMiB MiB MemTotal; benchmark minimum is $MinimumDeviceRamMiB MiB."
+if ($memTotalKb -lt $requiredMemTotalKb) {
+    throw "Device exposes only $memTotalKb KiB MemTotal; benchmark minimum is $requiredMemTotalKb KiB."
 }
 
 $gitHead = (& git -C $repoRoot rev-parse HEAD 2>$null | Out-String).Trim()

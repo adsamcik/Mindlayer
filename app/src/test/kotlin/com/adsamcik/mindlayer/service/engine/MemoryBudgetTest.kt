@@ -11,6 +11,16 @@ import org.junit.Test
  */
 class MemoryBudgetTest {
 
+    @Test
+    fun `device RAM floor requires at least eight GB of verified kernel RAM`() {
+        assertTrue(MemoryBudget.meetsInferenceRamFloor(8_000_000_000L))
+        assertTrue(MemoryBudget.meetsInferenceRamFloor(10_000_000_000L))
+        assertFalse(MemoryBudget.meetsInferenceRamFloor(7_999_999_999L))
+        assertFalse(MemoryBudget.meetsInferenceRamFloor(4_102_328_320L))
+        assertFalse(MemoryBudget.meetsInferenceRamFloor(0L))
+        assertFalse(MemoryBudget.deviceMeetsInferenceRamFloor(null))
+    }
+
     // ---- MemoryPressure enum ordering --------------------------------------
 
     @Test

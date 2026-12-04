@@ -299,6 +299,12 @@ device access and hold the emulator claim for the full session. Use the
 [developer scripts](scripts) to preserve sideloaded assets. Keep heavy corpus
 and conversion workloads off the shared workstation unless authorized.
 
+Mindlayer AI integration and validation require a physical device or emulator
+with at least 8 GB (8,000,000,000 bytes) of Android kernel-reported total RAM.
+Exclude targets below this floor or without a reliable reading. Debug and mock
+service modes follow the same floor. Standalone unit tests and structural
+checks that do not exercise AI integration can still run.
+
 Use these questions in the affected change review:
 
 - **Adding a runtime or model:** Which existing consumer task improves, how

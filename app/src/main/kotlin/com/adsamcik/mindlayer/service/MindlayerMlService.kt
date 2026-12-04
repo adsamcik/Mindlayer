@@ -269,6 +269,7 @@ class MindlayerMlService : Service() {
 
         engineManager = EngineManager(this, logRepository)
         memoryBudget = MemoryBudget(this, serviceScope, logRepository)
+        val inferenceSupported = !memoryBudget.isBelowInferenceRamFloor
         thermalMonitor = ThermalMonitor(this, serviceScope, logRepository)
         // DEBUG-only "CI mock engines" mode. Evaluated ONCE here; null in
         // release and in debug builds without the system property set, so the
@@ -278,7 +279,7 @@ class MindlayerMlService : Service() {
         // LLM (chat/vision/audio) path streams synthetic [mock] tokens — letting
         // a consumer app's CI verify its Mindlayer integration end-to-end on a
         // model-less runner.
-        val mockEngines = mockEnginesOrNull(this)
+        val mockEngines = if (inferenceSupported) mockEnginesOrNull(this) else null
         sessionManager = SessionManager(this, engineManager, memoryBudget, logRepository, mockMode = mockEngines != null)
         sharedMemoryPool = SharedMemoryPool(cacheDir)
         sharedMemoryPool.cleanupAll()
@@ -367,7 +368,9 @@ class MindlayerMlService : Service() {
         // `PaddleOcrEngineState.Ready` on the very first SDK handshake for the
         // OCR capability flags to be advertised deterministically (no startup
         // race for the CI client).
-        if (mockEngines != null) {
+        if (!inferenceSupported) {
+            MindlayerLog.i(TAG, "AI runtime unavailable: the device requires at least 8 GB of RAM")
+        } else if (mockEngines != null) {
             runBlocking {
                 runCatching { paddleOcrEngine.initialize() }
                     .onFailure { MindlayerLog.i(TAG, "Mock PaddleOCR init did not complete: ${it.safeLabel()}") }
@@ -392,12 +395,14 @@ class MindlayerMlService : Service() {
             engineManager, thermalMonitor, memoryBudget, sessionManager, logDb.logDao()
         )
         binder = ServiceBinder(this, engineManager, orchestrator, diagnosticExporter, thermalMonitor, memoryBudget, allowlistStore = allowlistStore, consentChallengeStore = com.adsamcik.mindlayer.service.security.ConsentChallengeStore(this), consentAttemptStore = com.adsamcik.mindlayer.service.security.ConsentAttemptStore(this), logRepository = logRepository, mlHealthRecorder = mlHealthRecorder, deferredStore = deferredStore, embeddingCoordinator = embeddingCoordinator, callbackRegistry = callbackRegistry, ocrSessionManager = ocrSessionManager, sharedMemoryPool = sharedMemoryPool, paddleOcrEngine = paddleOcrEngine, ocrLlmExtractor = ocrLlmExtractor, autoAcceptGate = { debugAutoAcceptAllEnabled(this) }, mockEngineMode = mockEngines != null)
-        modelRuntimeController = DefaultLiveModelRuntimeController(
-            quiesceAction = ::quiesceModelRuntime,
-            retryOcrActivation = { paddleOcrEngine.retryInitialize() },
-            recordCleanShutdownBeforeProcessExit = { mlHealthRecorder.recordCleanShutdown() },
-        )
-        ModelRuntimeControlRegistry.install(modelRuntimeController)
+        if (inferenceSupported) {
+            modelRuntimeController = DefaultLiveModelRuntimeController(
+                quiesceAction = ::quiesceModelRuntime,
+                retryOcrActivation = { paddleOcrEngine.retryInitialize() },
+                recordCleanShutdownBeforeProcessExit = { mlHealthRecorder.recordCleanShutdown() },
+            )
+            ModelRuntimeControlRegistry.install(modelRuntimeController)
+        }
 
         logRepository.log(LogEntry(
             timestampMs = System.currentTimeMillis(),
@@ -409,7 +414,7 @@ class MindlayerMlService : Service() {
         memoryBudget.start()
         thermalMonitor.start()
         observeMemoryPressure()
-        observeThermalPolicy()
+        if (inferenceSupported) observeThermalPolicy()
         scheduleOcrSessionSweep()
         // F-022: schedule the documented 7-day log-retention cleanup.
         // Without it, logs accumulate forever which is undesirable on a
@@ -1217,6 +1222,7 @@ class MindlayerMlService : Service() {
     }
 
     private fun rearmOcrAfterIdleReleaseIfNeeded() {
+        if (memoryBudget.isBelowInferenceRamFloor) return
         val shouldRearm = synchronized(stateLock) {
             if (!auxiliaryReleasedForIdle || auxiliaryReleaseInProgress) {
                 false

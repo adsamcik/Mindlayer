@@ -18,6 +18,7 @@ import com.google.ai.edge.litertlm.EngineConfig
 import com.google.ai.edge.litertlm.Message
 import com.google.ai.edge.litertlm.SamplerConfig
 import org.junit.Assume.assumeTrue
+import org.junit.Before
 import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -78,6 +79,9 @@ import java.io.File
 class DualLiteRtVisionCrashInstrumentedTest {
 
     private val context get() = ApplicationProvider.getApplicationContext<android.content.Context>()
+
+    @Before
+    fun requireSupportedDevice() = assumeInferenceRamFloor(context)
 
     @Ignore("Diagnostic harness — needs a pushed 2.4GB Gemma model; run explicitly, see class KDoc")
     @Test

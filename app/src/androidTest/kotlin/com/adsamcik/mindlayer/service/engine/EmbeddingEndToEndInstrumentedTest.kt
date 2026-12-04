@@ -59,6 +59,7 @@ class EmbeddingEndToEndInstrumentedTest {
     @Before
     fun setUp() {
         ctx = ApplicationProvider.getApplicationContext()
+        assumeInferenceRamFloor(ctx)
         val ext = ctx.getExternalFilesDir(null)
         val weights = File(ext, "embedding-gemma-300m-v1.tflite")
         val tokenizer = File(ext, "embedding-gemma-300m-v1.spm.model")

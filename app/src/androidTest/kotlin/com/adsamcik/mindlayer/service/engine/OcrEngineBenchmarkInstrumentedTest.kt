@@ -89,6 +89,7 @@ class OcrEngineBenchmarkInstrumentedTest {
 
     @Test(timeout = TEST_TIMEOUT_MS)
     fun bench_paddle_vs_tesseract_on_coffee_bags() = runBlocking {
+        assumeInferenceRamFloor(targetContext)
         val outputDir = File(targetContext.getExternalFilesDir(null), "ocr-bench").apply {
             deleteRecursively()
             mkdirs()

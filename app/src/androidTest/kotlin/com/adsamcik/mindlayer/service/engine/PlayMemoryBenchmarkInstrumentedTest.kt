@@ -62,6 +62,7 @@ class PlayMemoryBenchmarkInstrumentedTest {
 
     @Test
     fun representative_service_workload() = runBlocking<Unit> {
+        assumeInferenceRamFloor(context)
         val marker = PhaseMarker(context)
         val defaultContextTokens = intArg(
             "defaultContextTokens",

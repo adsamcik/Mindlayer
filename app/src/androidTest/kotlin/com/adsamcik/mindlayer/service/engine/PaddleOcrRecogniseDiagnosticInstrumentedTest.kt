@@ -47,6 +47,7 @@ class PaddleOcrRecogniseDiagnosticInstrumentedTest {
 
     @Test
     fun diag_real_recognise_on_synthetic_text_print_exception_or_lines() = runBlocking {
+        assumeInferenceRamFloor(context)
         // CI without the PaddleOCR AI Pack provisioned (the four
         // `PADDLEOCR_*_SHA256` repository variables unset, so the
         // `Provision AI Pack assets` step short-circuits with

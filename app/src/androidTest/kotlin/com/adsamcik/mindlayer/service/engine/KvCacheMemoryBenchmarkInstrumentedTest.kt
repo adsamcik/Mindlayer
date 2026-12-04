@@ -105,6 +105,7 @@ class KvCacheMemoryBenchmarkInstrumentedTest {
 
     @Test
     fun measure_one_point() {
+        assumeInferenceRamFloor(ctx)
         val phase = arg("phase") ?: "sweep"
         when (phase) {
             "smoke" -> runSmoke()

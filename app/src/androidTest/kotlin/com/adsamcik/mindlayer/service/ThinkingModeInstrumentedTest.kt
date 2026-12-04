@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.adsamcik.mindlayer.ServiceCapabilities
 import com.adsamcik.mindlayer.sdk.InferenceEvent
 import com.adsamcik.mindlayer.sdk.Mindlayer
+import com.adsamcik.mindlayer.service.engine.assumeInferenceRamFloor
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -76,6 +77,7 @@ class ThinkingModeInstrumentedTest {
 
     @Before
     fun setUp() {
+        assumeInferenceRamFloor(context)
         // CI emulator gating: the Mindlayer service's runtime registry
         // discovers the Gemma `.litertlm` in `getExternalFilesDir(null)`
         // on debuggable builds. On the GitHub Actions instrumented-tests

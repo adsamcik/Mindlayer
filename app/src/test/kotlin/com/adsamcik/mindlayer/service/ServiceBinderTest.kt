@@ -6,7 +6,9 @@ import android.os.ParcelFileDescriptor
 import android.os.Process
 import android.os.SystemClock
 import android.util.Log
+import com.adsamcik.mindlayer.ModelReadinessItem
 import com.adsamcik.mindlayer.RequestMeta
+import com.adsamcik.mindlayer.ServiceCapabilities
 import com.adsamcik.mindlayer.SessionConfig
 import com.adsamcik.mindlayer.SessionInfo
 import com.adsamcik.mindlayer.ToolResult
@@ -105,6 +107,49 @@ class ServiceBinderTest {
         maxMaxTokens = 32768,
         deviceRamMb = 12000L,
     )
+
+    @Test
+    fun `device below RAM floor exposes diagnostics and unsupported readiness`() {
+        every { memoryBudget.isBelowInferenceRamFloor } returns true
+
+        val capabilities = binder.getCapabilities()
+        assertTrue(capabilities.supports(ServiceCapabilities.FEATURE_TYPED_DIAGNOSTICS))
+        assertFalse(capabilities.supports(ServiceCapabilities.FEATURE_PIPE_STREAM_V1))
+        assertFalse(capabilities.supports(ServiceCapabilities.FEATURE_EMBEDDINGS))
+        assertFalse(capabilities.supports(ServiceCapabilities.FEATURE_OCR_SESSION))
+        assertEquals(0, capabilities.maxConcurrentSessions)
+        assertEquals(0, capabilities.maxConcurrentInferences)
+        val readiness = binder.getModelReadiness()
+        assertEquals(
+            setOf(ModelReadinessItem.FAMILY_CHAT, ModelReadinessItem.FAMILY_OCR),
+            readiness.items.map { it.family }.toSet(),
+        )
+        assertTrue(readiness.items.all {
+            it.state == ModelReadinessItem.STATE_UNSUPPORTED && it.reasonCode == ModelReadinessItem.REASON_LOW_MEMORY
+        })
+        assertNull(binder.getModelSetupAction(ModelReadinessItem.FAMILY_CHAT))
+    }
+
+    @Test
+    fun `device below RAM floor rejects new model work and closes inference descriptor`() {
+        every { memoryBudget.isBelowInferenceRamFloor } returns true
+        val eventWriteEnd = mockk<ParcelFileDescriptor>(relaxed = true)
+        val operations: List<() -> Any?> = listOf(
+            { binder.createSession(SessionConfig(maxTokens = 2_048)) },
+            { binder.infer(mockk(), null, null, eventWriteEnd) },
+            { binder.prewarmAndAwait("CPU", 3_000) },
+            { binder.createOcrSession(mockk()) },
+            { binder.embed(mockk()) },
+        )
+
+        operations.forEach { operation ->
+            val error = assertThrows(SecurityException::class.java) { operation() }
+            assertTrue(error.message.orEmpty().startsWith("MLERR:${MindlayerErrorCode.NOT_SUPPORTED}:"))
+        }
+        verify(exactly = 1) { eventWriteEnd.close() }
+        verify(exactly = 0) { orchestrator.createSession(any(), any()) }
+        verify(exactly = 0) { service.beginIdleProtectedWork() }
+    }
 
     @Before
     fun setUp() {

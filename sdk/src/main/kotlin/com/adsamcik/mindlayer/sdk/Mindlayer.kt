@@ -81,7 +81,8 @@ interface Mindlayer {
      * Pre-warm the inference engine on [backend]. Returns immediately,
      * regardless of whether engine init has finished. The service chooses a
      * conservative context from its fixed prewarm memory budget and may skip
-     * speculative warmup on low-RAM devices or under memory pressure.
+     * speculative warmup under memory pressure. The service requires at
+     * least 8 GB of Android kernel-reported total RAM for prewarming.
      */
     suspend fun prewarm(backend: InferenceBackend = InferenceBackend.GPU)
 
@@ -89,7 +90,7 @@ interface Mindlayer {
      * Pre-warm for a known total session context (input + output tokens).
      *
      * This is the opt-in path for an app that knows it will soon create a
-     * larger session, including on low-RAM devices where [prewarm] may skip.
+     * larger session on a device that meets the service RAM floor.
      * The service still clamps the request to live memory policy. If a smaller
      * engine is already loaded it is replaced via a safe process restart.
      *

@@ -33,6 +33,13 @@ set -euo pipefail
 have_pack="${HAVE_AI_PACK:-false}"
 
 if [ "$have_pack" = "true" ]; then
+    # 8,000,000,000 bytes divided by 1,024 bytes per KiB.
+    if ! mem_total_kib="$(adb shell cat /proc/meminfo | awk '/^MemTotal:/ { print $2 }')" ||
+        [[ ! "$mem_total_kib" =~ ^[1-9][0-9]*$ ]] || (( mem_total_kib < 7812500 )); then
+        echo '::error::AI Pack testing requires an Android guest with at least 8 GB of kernel-reported RAM.'
+        exit 1
+    fi
+
     ./gradlew \
         :paddleocr_model:assembleDebug \
         --no-daemon \

@@ -400,11 +400,9 @@ class EngineManager(
         // file is mmap'd and only ~175 MiB of pages stay resident
         // (empirically measured — see docs/engine/MEMORY_TIERS_EMPIRICS.md).
         //
-        // The replacement gate uses an empirically-derived peak
-        // residency estimate (not the on-disk file size) plus the
-        // 1 GB availMem runway for the init burst. This admits 4 GB
-        // and even 3 GB-class devices where the kernel's reclaimable
-        // cache can satisfy the mmap'd weights during load.
+        // This headroom check uses a measured peak-residency estimate and
+        // a 1 GB availMem reserve for initialization. MindlayerMlService
+        // independently requires 8 GB of kernel-reported total RAM.
         //
         // Headroom values reflect the analysis writeup:
         //   * `engineResidencyMb = 700` — model resident pages (~175 MiB

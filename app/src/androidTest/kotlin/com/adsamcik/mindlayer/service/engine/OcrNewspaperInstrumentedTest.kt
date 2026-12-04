@@ -48,6 +48,7 @@ class OcrNewspaperInstrumentedTest {
     @Test
     @SdkSuppress(minSdkVersion = Build.VERSION_CODES.S)
     fun production_backend_reads_newspaper_avif() = runBlocking {
+        assumeInferenceRamFloor(context)
         val imageFile = File(context.getExternalFilesDir(null), NEWSPAPER_FILE_NAME)
         assumeTrue("Newspaper AVIF fixture missing at ${imageFile.absolutePath}", imageFile.isFile)
 

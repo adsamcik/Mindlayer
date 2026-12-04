@@ -23,6 +23,7 @@ class OcrNumericValidationInstrumentedTest {
     @Test
     @SdkSuppress(minSdkVersion = 33)
     fun production_backend_meets_synthetic_corpus_floor() = runBlocking {
+        assumeInferenceRamFloor(context)
         val assetList = context.assets.list("")?.toList().orEmpty()
         assumeTrue(
             "PaddleOCR AI Pack manifest not bundled — corpus runs only on CI " +

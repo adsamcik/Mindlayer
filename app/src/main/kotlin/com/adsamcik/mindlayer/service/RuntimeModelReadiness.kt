@@ -20,6 +20,17 @@ internal object RuntimeModelReadiness {
         ),
     )
 
+    fun unsupportedDeviceMemory(): ModelReadinessSnapshot = ModelReadinessSnapshot(
+        capturedAtEpochMs = System.currentTimeMillis(),
+        items = listOf(ModelReadinessItem.FAMILY_CHAT, ModelReadinessItem.FAMILY_OCR).map { family ->
+            ModelReadinessItem(
+                family = family,
+                state = ModelReadinessItem.STATE_UNSUPPORTED,
+                reasonCode = ModelReadinessItem.REASON_LOW_MEMORY,
+            )
+        },
+    )
+
     private fun item(family: String, state: EngineState): ModelReadinessItem = when (state) {
         EngineState.Ready -> ready(family)
         EngineState.Idle, EngineState.Initializing -> inProgress(family)

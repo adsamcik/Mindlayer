@@ -24,17 +24,21 @@ EngineConfig → Engine(config) → engine.initialize()
 - One `SessionHandle` per `IMindlayerService.createSession`. Each holds a `Mutex` — sends are single-writer per session, parallel across sessions.
 - **LiteRT-LM 0.12.0 enforces "at most one Conversation per Engine at a time"** at the JNI layer. The second `engine.createConversation(...)` against the same Engine without an intervening `Conversation.close()` throws `LiteRtLmJniException(Failed to create conversation: FAILED_PRECONDITION: A session already exists. Only one session is supported at a time.)`. This is empirically verified — see the spike in `KvCacheMemoryBenchmarkInstrumentedTest` (phase = `spike_close_create`) and the analysis writeup.
 - `WarmConversationSlot` tracks the engine's single native slot. Wire-level error `MindlayerErrorCode.ENGINE_BUSY` (1007) signals a client tried to take the slot while another session was mid-stream; the client should retry after the `retryAfterMs` hint (~500 ms).
-- Session count and `maxNumTokens` cap come from `MemoryBudget.deviceTier` (see `docs/engine/MEMORY_TIERS_EMPIRICS.md` for the empirical derivation):
+- AI integration requires at least 8 GB (8,000,000,000 bytes) of Android
+  kernel-reported total RAM. Missing readings and devices below the floor are
+  ineligible for all inference and prewarm paths, including debug and mock service
+  modes. On eligible devices, session count and `maxNumTokens` cap come from
+  `MemoryBudget.deviceTier` (see `docs/engine/MEMORY_TIERS_EMPIRICS.md`):
 
   | totalMem | maxSessions | Default tokens | Max tokens |
   |---|---|---|---|
-  | ≤ 4 GB  | 1 | 8 192   | 32 768  |
-  | ≤ 6 GB  | 1 | 16 384  | 65 536  |
-  | ≤ 8 GB  | 1 | 32 768  | 131 072 |
-  | ≤ 12 GB | 1 | 65 536  | 131 072 |
-  | > 12 GB | 1 | 131 072 | 131 072 |
+  | ≤ 4 GiB (historical, ineligible) | 1 | 8 192   | 32 768  |
+  | ≤ 6 GiB (historical, ineligible) | 1 | 16 384  | 65 536  |
+  | ≤ 8 GiB  | 1 | 32 768  | 131 072 |
+  | ≤ 12 GiB | 1 | 65 536  | 131 072 |
+  | > 12 GiB | 1 | 131 072 | 131 072 |
 
-- **`maxSessions = 1` across every tier** today — reflects the LiteRT-LM native invariant above. A follow-up PR will wire `WarmConversationSlot` into `SessionManager.createSession` to enable transparent hot-swap and lift this cap.
+- **`maxSessions = 1` across every eligible tier** today — reflects the LiteRT-LM native invariant above. A follow-up PR will wire `WarmConversationSlot` into `SessionManager.createSession` to enable transparent hot-swap and lift this cap.
 - `maxNumTokens` is the **KV cache budget** — input tokens + output tokens combined. Measured cost: 9 208 bytes per configured token (LiteRT-LM 0.12.0, Gemma 4 E2B).
 - Per-session conversation history is recorded in `SessionHandle.recordedTurns` (token-budget capped at `effectiveMaxTokens × 0.5`, floor 256). Used by the hot-swap path to seed a fresh `Conversation` with the prior context.
 - Eviction priority: `streaming +1000`, `pinned +400`, accessed `<30 s +300` / `<120 s +150`, client hint `0–100`. Lowest priority is dropped first under memory pressure. Policy lives in `EvictionPolicy`.

@@ -322,6 +322,8 @@ on-device models. A **debug build of the Mindlayer service** ships a hidden
 
 > Mock mode is **DEBUG-only**. The mock backends are physically absent from the
 > release classpath and the toggle can never be armed in a production build.
+> Both mock and live integrations require an eligible device with at least 8 GB
+> of Android kernel-reported total RAM.
 
 ### Arm it
 
@@ -414,6 +416,10 @@ Release tags publish these same modules automatically. Set the root
 - **User consent**: the user must approve your app once via the Mindlayer
   consent screen (any signing key works — no first-party registration)
 - **Android 8.0+** (minSdk 26)
+- **At least 8 GB of Android kernel-reported total RAM** (8,000,000,000 bytes).
+  Mindlayer treats lower or unavailable readings as unsupported and keeps
+  diagnostics accessible. Apps should keep their manual or bundled fallback
+  available. Reserved memory can put devices advertised as 8 GB below the floor.
 - **Model files** must be downloaded from Mindlayer's Models screen or staged for development
 
 ## OCR

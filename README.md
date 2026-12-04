@@ -4,6 +4,10 @@ On-device LLM inference service for Android, powered by [LiteRT-LM](https://ai.g
 
 Mindlayer runs as a headless Android service that loads the Gemma 4 model once and serves inference requests to your other apps via a clean Kotlin SDK — no cloud, no latency, full privacy.
 
+Mindlayer AI requires at least 8 GB (8,000,000,000 bytes) of Android kernel-reported
+total RAM. Devices below this floor or without a usable reading cannot run AI
+inference. Reserved system memory can put a device sold as 8 GB below the floor.
+
 ## Features
 
 - 🧠 **Gemma 4 E2B** — 2.3B effective params, multimodal (text/image/audio), 128K context
@@ -82,6 +86,11 @@ handle.events.collect { event ->
 ```
 
 ### Testing on emulator
+
+Use an existing eligible emulator that reports at least 8 GB of total RAM inside
+Android. Check `adb shell cat /proc/meminfo` before provisioning models.
+CI runs that explicitly provision an AI Pack fail the preflight on an ineligible
+guest. Ordinary CI without the AI Pack continues to run model-free checks.
 
 ```bash
 # Push model to device

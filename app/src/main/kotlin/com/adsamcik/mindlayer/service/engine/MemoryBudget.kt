@@ -111,6 +111,23 @@ class MemoryBudget(
     companion object {
         private const val TAG = "MemoryBudget"
         private const val POLL_INTERVAL_MS = 10_000L
+        internal const val MIN_INFERENCE_RAM_BYTES = 8_000_000_000L
+
+        internal fun meetsInferenceRamFloor(totalBytes: Long): Boolean =
+            totalBytes >= MIN_INFERENCE_RAM_BYTES
+
+        // Advertised capacity can be rounded up from kernel MemTotal.
+        internal fun deviceMeetsInferenceRamFloor(activityManager: ActivityManager?): Boolean =
+            meetsInferenceRamFloor(readMemoryInfo(activityManager)?.totalMem ?: 0L)
+
+        private fun readMemoryInfo(activityManager: ActivityManager?): ActivityManager.MemoryInfo? {
+            if (activityManager == null) return null
+            return try {
+                ActivityManager.MemoryInfo().also { activityManager.getMemoryInfo(it) }
+            } catch (_: RuntimeException) {
+                null
+            }
+        }
 
         // Entry thresholds (available MB)
         private const val EMERGENCY_ENTER_MB = 400L
@@ -125,7 +142,10 @@ class MemoryBudget(
         private const val EMERGENCY_MAX_TOKENS = 2048
     }
 
-    private val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+    private val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+
+    /** Static eligibility, independent of temporary memory pressure and per-request budgets. */
+    internal val isBelowInferenceRamFloor: Boolean by lazy { !deviceMeetsInferenceRamFloor(am) }
 
     /** Static device tier (total RAM never changes at runtime). */
     val deviceTier: DeviceTier by lazy { computeDeviceTier() }
@@ -248,8 +268,13 @@ class MemoryBudget(
     }
 
     private fun sample(): MemorySnapshot {
-        val memInfo = ActivityManager.MemoryInfo()
-        am.getMemoryInfo(memInfo)
+        val memInfo = readMemoryInfo(am) ?: return MemorySnapshot(
+            availableMb = 0L,
+            totalMb = 0L,
+            lowMemory = true,
+            pressure = MemoryPressure.EMERGENCY,
+            recommendedMaxTokens = EMERGENCY_MAX_TOKENS,
+        )
 
         val availMb = memInfo.availMem / (1024L * 1024L)
         val totalMb = memInfo.totalMem / (1024L * 1024L)
@@ -323,9 +348,7 @@ class MemoryBudget(
     }
 
     private fun computeDeviceTier(): DeviceTier {
-        val memInfo = ActivityManager.MemoryInfo()
-        am.getMemoryInfo(memInfo)
-        val totalMb = memInfo.totalMem / (1024L * 1024L)
+        val totalMb = (readMemoryInfo(am)?.totalMem ?: 0L) / (1024L * 1024L)
 
         // See DeviceTier KDoc for the empirical derivation. maxSessions is
         // pinned at 1 across every tier because LiteRT-LM 0.12.0 enforces

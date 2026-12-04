@@ -10,6 +10,8 @@ instrumented benchmark + spike runs documented below.
 > but PSS is not Google Play's Anonymous RSS + Swap metric. Use
 > [PLAY_MEMORY_BENCHMARK.md](PLAY_MEMORY_BENCHMARK.md) for current real-service,
 > per-process `RssAnon + VmSwap`, bitmap, graphics, and DMA-BUF measurement.
+> Current service integration and validation require at least 8 GB of Android
+> kernel-reported RAM.
 
 ## TL;DR
 
