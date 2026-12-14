@@ -3,10 +3,9 @@
   "portfolioId": "mindlayer-production-baseline",
   "releaseReady": false,
   "releaseBlockers": [
-    "Pin the exact upstream source URI and immutable revision for every artifact.",
-    "Record conversion tool versions, commands, flags, quantization, and calibration inputs.",
-    "Attach redistribution evidence for every model, tokenizer, dictionary, and derivative artifact.",
-    "Record and verify the Gemma tokenizer and chat-template identity embedded in the LiteRT-LM artifact."
+    "Recover the publisher's converter versions, export commands, and calibration evidence for the exact Gemma 4 and EmbeddingGemma exports.",
+    "Recover the original PaddleOCR run inputs and PaddleX archive digests, or qualify a new conversion with immutable input and output records.",
+    "Verify the redistribution materials for the Play-distributed bundle, including the EmbeddingGemma agreement, notice, and tester terms."
   ],
   "runtimes": [
     {
@@ -28,26 +27,40 @@
       "sha256": "181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c",
       "runtime": "litert-lm",
       "source": {
-        "status": "unverified",
-        "uri": null,
-        "revision": null
+        "status": "verified",
+        "uri": "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/blob/6e5c4f1e395deb959c494953478fa5cec4b8008f/gemma-4-E2B-it.litertlm",
+        "revision": "6e5c4f1e395deb959c494953478fa5cec4b8008f"
       },
       "conversion": {
         "status": "unverified",
         "toolchain": null,
         "command": null,
-        "quantization": null,
+        "quantization": "Publisher documents mixed 2-, 4- and 8-bit weights for the 2583 MB Gemma 4 mobile export.",
         "calibration": null
       },
       "license": {
         "status": "unverified",
-        "spdx": null,
-        "redistributionEvidence": null
+        "spdx": "Apache-2.0",
+        "redistributionEvidence": "https://gemma.ai/resources/apache-2/"
       },
       "embeddedMetadata": {
-        "tokenizer": "unverified",
-        "chatTemplate": "unverified",
-        "contextSignature": "unverified"
+        "containerVersion": "1.5.0",
+        "llmMetadataSha256": "00603838ac80fadd374ff3d7b6108cfa765bf1a76adfb9df95b3387d0d7e386f",
+        "tokenizer": {
+          "format": "SentencePiece",
+          "byteSize": 4689013,
+          "sha256": "e594c8a90eb08d8bda498ff4747977dc827ae0c3c56b5c0d41a605a22d02ef03"
+        },
+        "chatTemplate": {
+          "field": "LlmMetadata.jinja_prompt_template",
+          "byteSize": 11995,
+          "sha256": "02b3091acf53c0b722e3db0c7a1b4980363edcc2d85549dafa339ff5dbfff629"
+        },
+        "contextSignature": {
+          "prefillDecodeSha256": "37dcf27b6d3b8522891dc0d3bbaaf4f3a2e6f264ad0c6d25238355de93be85a2",
+          "inputPositionCounts": {"decode": 1, "prefill_128": 128, "prefill_1024": 1024, "verify": 4},
+          "kvCacheKey0Shape": [1, 1, 32003, 256]
+        }
       }
     },
     {
@@ -59,21 +72,22 @@
       "sha256": "01bbab94556c0ddcec2f3a71922bbf40217e903b04e13b0b7db9fa90cefe9e9d",
       "derivedFrom": "chat-gemma-4-e2b-runtime",
       "source": {
-        "status": "unverified",
-        "uri": null,
-        "revision": null
+        "status": "verified",
+        "uri": "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/blob/6e5c4f1e395deb959c494953478fa5cec4b8008f/gemma-4-E2B-it.litertlm",
+        "revision": "6e5c4f1e395deb959c494953478fa5cec4b8008f"
       },
       "conversion": {
-        "status": "unverified",
-        "toolchain": null,
-        "command": null,
-        "quantization": null,
-        "calibration": null
+        "status": "verified",
+        "toolchain": ["Mindlayer Gradle wrapper 9.6.1", "JDK 21"],
+        "command": ".\\gradlew.bat :app:bundleRelease --no-configuration-cache (task :provisionGemmaFragments)",
+        "byteRange": {"offset": 0, "length": 1350000000},
+        "quantization": "Unchanged from the upstream container.",
+        "calibration": "No calibration in the byte-splitting step."
       },
       "license": {
         "status": "unverified",
-        "spdx": null,
-        "redistributionEvidence": null
+        "spdx": "Apache-2.0",
+        "redistributionEvidence": "https://gemma.ai/resources/apache-2/"
       }
     },
     {
@@ -85,21 +99,22 @@
       "sha256": "e973cff428a9975d344d539d58b61843c8a6a078d37e39020c98144d5812d7aa",
       "derivedFrom": "chat-gemma-4-e2b-runtime",
       "source": {
-        "status": "unverified",
-        "uri": null,
-        "revision": null
+        "status": "verified",
+        "uri": "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/blob/6e5c4f1e395deb959c494953478fa5cec4b8008f/gemma-4-E2B-it.litertlm",
+        "revision": "6e5c4f1e395deb959c494953478fa5cec4b8008f"
       },
       "conversion": {
-        "status": "unverified",
-        "toolchain": null,
-        "command": null,
-        "quantization": null,
-        "calibration": null
+        "status": "verified",
+        "toolchain": ["Mindlayer Gradle wrapper 9.6.1", "JDK 21"],
+        "command": ".\\gradlew.bat :app:bundleRelease --no-configuration-cache (task :provisionGemmaFragments)",
+        "byteRange": {"offset": 1350000000, "length": 1238147712},
+        "quantization": "Unchanged from the upstream container.",
+        "calibration": "No calibration in the byte-splitting step."
       },
       "license": {
         "status": "unverified",
-        "spdx": null,
-        "redistributionEvidence": null
+        "spdx": "Apache-2.0",
+        "redistributionEvidence": "https://gemma.ai/resources/apache-2/"
       }
     },
     {
@@ -111,21 +126,21 @@
       "sha256": "d39b0bb3346bfb4f884f3bbce3196b261895aeece7e7ac02ffb44ed6e0f39381",
       "runtime": "litert",
       "source": {
-        "status": "unverified",
-        "uri": null,
-        "revision": null
+        "status": "verified",
+        "uri": "https://huggingface.co/litert-community/embeddinggemma-300m/blob/459f1d37fec9635eb1730ebdbc219bfc3226c8e7/embeddinggemma-300M_seq2048_mixed-precision.tflite",
+        "revision": "459f1d37fec9635eb1730ebdbc219bfc3226c8e7"
       },
       "conversion": {
         "status": "unverified",
         "toolchain": null,
         "command": null,
-        "quantization": null,
+        "quantization": "Publisher's e4_a8_f4_p4 per-channel weights, int4 embeddings, feedforward and projections, int8 attention.",
         "calibration": null
       },
       "license": {
         "status": "unverified",
-        "spdx": null,
-        "redistributionEvidence": null
+        "spdx": "LicenseRef-Gemma-Terms-of-Use",
+        "redistributionEvidence": "https://gemma.ai/resources/terms/#31-distribution-and-redistribution"
       },
       "knownRuntimeContract": {
         "nativeDimensions": 768,
@@ -142,21 +157,21 @@
       "sha256": "d6daa52d93d7aad10e8388bd526c4e501d914b47177398d1d9621f1fe48438c7",
       "runtime": "litert",
       "source": {
-        "status": "unverified",
-        "uri": null,
-        "revision": null
+        "status": "verified",
+        "uri": "https://huggingface.co/litert-community/embeddinggemma-300m/blob/459f1d37fec9635eb1730ebdbc219bfc3226c8e7/sentencepiece.model",
+        "revision": "459f1d37fec9635eb1730ebdbc219bfc3226c8e7"
       },
       "conversion": {
-        "status": "unverified",
-        "toolchain": null,
-        "command": null,
-        "quantization": null,
-        "calibration": null
+        "status": "verified",
+        "toolchain": ["Byte-preserving file copy"],
+        "command": "Copy publisher's sentencepiece.model as embedding-gemma-300m-v1.spm.model.",
+        "quantization": "No quantization of the tokenizer.",
+        "calibration": "No calibration in the tokenizer copy."
       },
       "license": {
         "status": "unverified",
-        "spdx": null,
-        "redistributionEvidence": null
+        "spdx": "LicenseRef-Gemma-Terms-of-Use",
+        "redistributionEvidence": "https://gemma.ai/resources/terms/#31-distribution-and-redistribution"
       }
     },
     {
@@ -169,20 +184,22 @@
       "runtime": "litert",
       "source": {
         "status": "unverified",
-        "uri": null,
-        "revision": null
+        "uri": "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-OCRv5_mobile_det_infer.tar",
+        "revision": null,
+        "currentArchiveSha256": "50446e5d01ac2a73d5319c89513281f6578414c888c602f9af13f93feefffc58",
+        "currentPublisherRevision": "0d63e78e2b680928f6b1747d76a08db6e645efb7"
       },
       "conversion": {
         "status": "unverified",
-        "toolchain": ["paddle2onnx 2.1.0", "onnx2tf 2.4.0"],
-        "command": null,
-        "quantization": null,
-        "calibration": null
+        "toolchain": ["paddle2onnx 2.1.0 (workflow default)", "onnx2tf 2.4.0 (workflow default)", "TensorFlow 2.19.1", "onnxsim 0.6.3"],
+        "command": "Detection path in the workflow at 85f02760fd5a8a557e8200f2a4bb09e2f47c1a25.",
+        "quantization": "The workflow exports float32.",
+        "calibration": "No calibration in the workflow's float32 export."
       },
       "license": {
         "status": "unverified",
-        "spdx": null,
-        "redistributionEvidence": null
+        "spdx": "Apache-2.0",
+        "redistributionEvidence": "https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det/blob/0d63e78e2b680928f6b1747d76a08db6e645efb7/README.md"
       }
     },
     {
@@ -195,20 +212,22 @@
       "runtime": "litert",
       "source": {
         "status": "unverified",
-        "uri": null,
-        "revision": null
+        "uri": "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-OCRv5_mobile_rec_infer.tar",
+        "revision": null,
+        "currentArchiveSha256": "566b9512b34e34a9f0db54d87b51fa5a0b9ed2cf1ab7e49728cc0b8b5a64f414",
+        "currentPublisherRevision": "682f20538d8c086cb2128e5cfac775e6c4904e85"
       },
       "conversion": {
         "status": "unverified",
-        "toolchain": ["paddle2onnx 2.1.0", "onnx2tf 2.4.0"],
-        "command": null,
-        "quantization": null,
-        "calibration": null
+        "toolchain": ["paddle2onnx 2.1.0 (workflow default)", "onnx2tf 2.4.0 (workflow default)", "TensorFlow 2.19.1", "onnxsim 0.6.3"],
+        "command": "Recognition path in the workflow at 85f02760fd5a8a557e8200f2a4bb09e2f47c1a25.",
+        "quantization": "The workflow exports float32.",
+        "calibration": "No calibration in the workflow's float32 export."
       },
       "license": {
         "status": "unverified",
-        "spdx": null,
-        "redistributionEvidence": null
+        "spdx": "Apache-2.0",
+        "redistributionEvidence": "https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_rec/blob/682f20538d8c086cb2128e5cfac775e6c4904e85/README.md"
       }
     },
     {
@@ -221,20 +240,22 @@
       "runtime": "litert",
       "source": {
         "status": "unverified",
-        "uri": null,
-        "revision": null
+        "uri": "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-LCNet_x0_25_textline_ori_infer.tar",
+        "revision": null,
+        "currentArchiveSha256": "268d9aea61461c3d4a5a32752e5b920e8af2ee0a002362f6ba5cd39638fa2c3a",
+        "currentPublisherRevision": "4c2929737c2f1f426581709b824209c08af063a9"
       },
       "conversion": {
         "status": "unverified",
-        "toolchain": ["paddle2onnx 2.1.0", "onnx2tf 2.4.0"],
-        "command": null,
-        "quantization": null,
-        "calibration": null
+        "toolchain": ["paddle2onnx 2.1.0 (workflow default)", "onnx2tf 2.4.0 (workflow default)", "TensorFlow 2.19.1", "onnxsim 0.6.3"],
+        "command": "Text-line orientation path in the workflow at 85f02760fd5a8a557e8200f2a4bb09e2f47c1a25.",
+        "quantization": "The workflow exports float32.",
+        "calibration": "No calibration in the workflow's float32 export."
       },
       "license": {
         "status": "unverified",
-        "spdx": null,
-        "redistributionEvidence": null
+        "spdx": "Apache-2.0",
+        "redistributionEvidence": "https://huggingface.co/PaddlePaddle/PP-LCNet_x0_25_textline_ori/blob/4c2929737c2f1f426581709b824209c08af063a9/README.md"
       }
     },
     {
@@ -246,21 +267,22 @@
       "sha256": "e5f8ca61ba03d3a247d06b013119982fa6de2bd48a846018b67bca57ffc56de1",
       "runtime": "litert",
       "source": {
-        "status": "unverified",
-        "uri": null,
-        "revision": null
+        "status": "verified",
+        "uri": "https://github.com/PaddlePaddle/PaddleOCR/blob/33cbdd9deb2e00f61e7966db70669b249c005a37/ppocr/utils/dict/ppocrv5_dict.txt",
+        "revision": "33cbdd9deb2e00f61e7966db70669b249c005a37",
+        "upstreamSha256": "d1979e9f794c464c0d2e0b70a7fe14dd978e9dc644c0e71f14158cdf8342af1b"
       },
       "conversion": {
-        "status": "unverified",
-        "toolchain": null,
-        "command": null,
-        "quantization": null,
-        "calibration": null
+        "status": "verified",
+        "toolchain": ["Bash printf"],
+        "command": "Copy the upstream LF-terminated dictionary and append a single ASCII space followed by LF.",
+        "quantization": "No quantization of the text dictionary.",
+        "calibration": "No calibration in the dictionary edit."
       },
       "license": {
         "status": "unverified",
-        "spdx": null,
-        "redistributionEvidence": null
+        "spdx": "Apache-2.0",
+        "redistributionEvidence": "https://github.com/PaddlePaddle/PaddleOCR/blob/33cbdd9deb2e00f61e7966db70669b249c005a37/LICENSE"
       }
     }
   ]

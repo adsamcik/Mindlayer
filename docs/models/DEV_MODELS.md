@@ -181,16 +181,15 @@ your cache directory.
 ### Gemma 4 E2B (chat)
 
 - Filename: `gemma-4-E2B-it.litertlm`
-- Source: Google's LiteRT-LM release artifacts —
-  <https://github.com/google-ai-edge/LiteRT-LM/releases>.
-- Pick the `.litertlm` build matching the runtime version this repo
-  is pinned to (see `gradle/libs.versions.toml`'s `litert-lm` entry).
+- The [model ledger](model-artifact-provenance.json) pins the exact LiteRT
+  Community `.litertlm` export. Check its SHA-256 before using it.
 
 ### EmbeddingGemma 300M (embeddings)
 
 - Filenames: `embedding-gemma-300m-v1.tflite` (weights) **and**
   `embedding-gemma-300m-v1.spm.model` (SentencePiece tokenizer).
-- Source: <https://huggingface.co/google/embeddinggemma-300m>.
+- The [model ledger](model-artifact-provenance.json) pins the LiteRT
+  Community 2,048-token TFLite export and its matching `sentencepiece.model`.
 - Both files are required and must sit in the same directory — the
   registry rejects a half-set.
 
@@ -202,7 +201,7 @@ your cache directory.
   `paddleocr-ppocrv5-mobile-dict.txt`.
 - Build with the in-repo workflow
   [`.github/workflows/build-paddleocr-models.yml`](../../.github/workflows/build-paddleocr-models.yml).
-  It runs PaddleOCR → ONNX → 4× `.tflite` + dict and publishes them
+  It runs PaddleOCR → ONNX → three `.tflite` files plus a dictionary and publishes them
   as workflow artifacts. Download the artifact, unzip into your cache.
 - All four files must coexist; the registry requires the complete set.
 

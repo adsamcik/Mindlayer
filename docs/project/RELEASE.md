@@ -281,9 +281,10 @@ bundle. It checks the generated model manifests against the provenance ledger.
 .\scripts\validate-model-provenance.ps1 -RequireComplete
 ```
 
-The [model provenance ledger](../models/model-artifact-provenance.json) remains
-incomplete. A signed bundle can be inspected locally while these [Play release
-requirements](ROADMAP.md#model-bearing-public-play-distribution) are open.
+The [model provenance evidence](../models/PLAY_MODEL_PROVENANCE.md) records the
+verified identities and the remaining blockers. A signed bundle can be inspected
+locally while the provenance gate is blocked. Complete it before distributing the
+model-bearing AAB via any Play track.
 
 ---
 
@@ -291,10 +292,16 @@ requirements](ROADMAP.md#model-bearing-public-play-distribution) are open.
 
 1. After bundle and model verification, upload the AAB to Mindlayer's
    **Internal testing** track and use the matching `CHANGELOG.md` entry.
-2. Verify Play-managed installation, model downloads, upgrade and recovery.
-   Pair the Play-installed service with the published Starlit Coffee 1.7.0 on
-   an eligible device and exercise consent and coffee-label recognition.
-3. Review Data safety and the special-use foreground service declaration
+2. On an eligible Android device with at least 8,000,000,000 bytes of
+   kernel-reported RAM, install Mindlayer from Play and download the on-demand
+   packs from its Models screen. Verify interrupted download recovery and
+   verified model reuse on upgrade. Record the service version and Play app
+   signing certificate with the run.
+3. Use the production Starlit Coffee 1.7.0 build with the Play-installed
+   Mindlayer. Approve access in the consent flow, scan a coffee label through
+   editable review, then revoke access and confirm bundled OCR and manual
+   entry are still available.
+4. Review Data safety and the special-use foreground service declaration
    against the packaged app and its actual data flows. Promote the tested
    bundle to production once the Play release requirements are satisfied.
 
