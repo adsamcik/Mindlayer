@@ -5,14 +5,20 @@ locally, and uploading it to the Play Console. The production AAB contains
 multi-gigabyte on-demand asset packs and exceeds GitHub's 2 GiB release-asset
 limit, so hosted CI does not build or publish the Play bundle.
 
+Open the Mindlayer project in Android Studio with JDK 21 as the Gradle JDK.
+Use the [signed bundle wizard](#14-build-through-android-studio) to select your
+upload key, or set up **Mindlayer - Build signed Play bundle** for repeat builds.
+Both flows need the [local model cache](#23-build-the-release-aab).
+
 ---
 
 ## 1. One-time setup
 
-### 1.1 Generate a release keystore
+### 1.1 Select your upload key
 
-Do this **once**, store the resulting `.jks` somewhere safe (encrypted backup,
-password manager, hardware token), and **never commit it**.
+For an existing Play listing, use the upload key registered in **Play Console >
+App integrity > App signing**. For a first release without an upload key, create
+one and store the keystore and its credentials securely outside the checkout.
 
 Android Studio can create the keystore during **Build > Generate Signed App
 Bundle or APK** by selecting **Create new**. The equivalent command-line setup
@@ -74,11 +80,11 @@ Under `Variant: release`, confirm the SHA-1/SHA-256 fingerprints match the
 key you configured. If no release signing configuration or fingerprints appear,
 `keystore.properties` is missing or its `storeFile` path does not resolve.
 
-### 1.4 Build through Android Studio (recommended)
+### 1.4 Build through Android Studio
 
 1. Select **Build > Generate Signed App Bundle or APK**.
 2. Choose **Android App Bundle**, select the `app` module, and continue.
-3. Select the release keystore and alias (or create them in the wizard).
+3. Select your Play upload keystore and alias, and enter the passwords.
 4. Choose the `release` build variant and finish.
 
 No `keystore.properties` file is required for this path. The release signing
@@ -86,9 +92,12 @@ guard recognizes Android Studio's injected credentials while still rejecting
 unsigned Play-bound builds. Android Studio writes the AAB to the destination
 selected in the wizard.
 
-If you prefer the Gradle tool window's `bundleRelease` task, complete section
-1.2 first and sync the project after creating or changing
-`keystore.properties`.
+For repeat builds, configure the local `keystore.properties` in section 1.2,
+sync Gradle, and select **Mindlayer - Build signed Play bundle** in the run
+configuration dropdown. Click **Run**. This configuration enables all four
+on-demand packs, requires signing, and recomputes model hashes for each build.
+The result is `app/build/outputs/bundle/release/app-release.aab`. Run the
+[bundle checks](#25-verify-the-bundle-before-uploading) on that file.
 
 ---
 
@@ -147,29 +156,20 @@ All use the tag's version and must be consumed at the same version. See
 
 ### 2.3 Build the release AAB
 
-Use Android Studio's signed-bundle wizard from section 1.4, or use the
-`keystore.properties` setup from section 1.2 with the command below. Models for
-a local release live in a flat
-**cache directory** — by default, the
-standardized, gitignored `<repo-root>\.models` directory that
-`tools/dev-models/push-models.*` uses. Override it with
-`MINDLAYER_MODEL_CACHE` or `-Pmindlayer.modelCache=<dir>` when the vetted model
-binaries live elsewhere. The build streams the binaries into standard on-demand PAD assets and derives
-their pinned SHA-256 automatically. Gemma is deterministically split into two
-at-most-1,350,000,000-byte fragments; this is an application-level
-reconstruction prototype, not LiteRT-LM sharding. No manual copying or hand-typed
-`-P*Sha256` flags are needed.
+Use either [Android Studio flow](#14-build-through-android-studio), or run
+Gradle with the `keystore.properties` setup from section 1.2. Models for a local
+release live in the gitignored `<repo-root>\.models` directory by default. Set
+`MINDLAYER_MODEL_CACHE` or `-Pmindlayer.modelCache=<dir>` to use another flat
+cache. The build hashes the selected files, stages the on-demand asset packs,
+and splits Gemma into two fragments of at most 1,350,000,000 bytes for the app
+to reconstruct after download.
 
 ```powershell
-# Default: populate <repo-root>\.models with the vetted flat model layout
-# (see docs/models/DEV_MODELS.md § "Recommended cache layout").
-# Disable the configuration cache so every release derives integrity digests
-# from the current model bytes.
-./gradlew.bat clean :app:bundleRelease --no-configuration-cache
-
-# Optional: instead, point at a shared cache outside the repository.
-$env:MINDLAYER_MODEL_CACHE = 'G:\mindlayer-models'
-./gradlew.bat clean :app:bundleRelease --no-configuration-cache
+./gradlew.bat :app:validateReleaseSigning :app:bundleRelease --no-configuration-cache `
+    '-Pmindlayer.allowUnsignedRelease=false' `
+    '-Pmindlayer.bundleGemma=true' `
+    '-Pmindlayer.bundleEmbeddings=true' `
+    '-Pmindlayer.bundlePaddleocr=true'
 ```
 
 The cache must contain these seven files (the orientation classifier is the
@@ -213,13 +213,11 @@ This is the file you upload to Play. It is:
 > Debug builds keep advisory model-hash behavior and the sideload path for local
 > development.
 >
-> If you swap a model's bytes **without** changing its filename, run the release
-> with `--no-configuration-cache` so the new digest is recomputed (the digest is
-> captured at configuration time). The selected cache always overwrites an
-> existing staged asset, so the bundle's model bytes match its new digest even
-> when the old and new files have the same length.
+> If you replace model bytes under the same filename, use the shared run
+> configuration or the command above to recompute the digest. The build
+> replaces staged assets even when the old and new files have the same length.
 
-### 2.2.1 Pre-release model artefact storage and SHA variables
+#### Pre-release model artefact storage and SHA variables
 
 Model binaries are stored outside git because they are large release artefacts,
 not source files. Before a **local** release build, retrieve the vetted artefacts
@@ -235,7 +233,7 @@ local reproduction, but the normal release path derives every pin from the
 vetted bytes in the selected model cache.
 
 
-### 2.3 (Optional) Build a signed universal APK for side-loading
+### 2.4 (Optional) Build a signed universal APK for side-loading
 
 Play Store only accepts AAB, but you may want an APK for direct install:
 
@@ -253,30 +251,52 @@ For a signed APK, use **Build > Generate Signed App Bundle or APK** and select
 **APK**, or configure `keystore.properties` before running the command above.
 The unsigned override is for local diagnostics only and must not be distributed.
 
-### 2.4 Sanity checks before uploading
+### 2.5 Verify the bundle before uploading
+
+Set `$bundletool` to the path to the downloaded
+[bundletool JAR](https://developer.android.com/tools/bundletool).
 
 ```powershell
-# Confirm the AAB is signed with YOUR key.
-bundletool dump manifest --bundle app\build\outputs\bundle\release\app-release.aab
-
-# Inspect the baseline module's ApplicationId + versionCode + permissions.
-# Compare SHA-1/SHA-256 of the signing cert to the Play Console "App signing" page
-# — they MUST match, or Play will reject the upload.
+$bundle = 'app\build\outputs\bundle\release\app-release.aab'
+$bundletool = 'C:\path\to\bundletool-all.jar'
+jarsigner -verify $bundle
+keytool -printcert -jarfile $bundle
+java -jar $bundletool validate "--bundle=$bundle"
+java -jar $bundletool dump manifest "--bundle=$bundle" --module=base
+Get-FileHash -Algorithm SHA256 $bundle
 ```
+
+For a wizard build, set `$bundle` to the file in the destination you selected.
+Confirm `jarsigner` reports `jar verified` and compare the certificate SHA-256
+to the **upload key certificate** in Play Console. The base manifest should
+identify `com.adsamcik.mindlayer` and the intended version. For
+`1.0.0-alpha.11`, the expected `versionCode` is `10000011`. Gradle checks the
+four stable asset-pack names in the bundle. Keep the AAB hash with the validation
+results. See [Android app signing](https://developer.android.com/studio/publish/app-signing).
+
+Run the model provenance gate after building and before distributing the
+bundle. It checks the generated model manifests against the provenance ledger.
+
+```powershell
+.\scripts\validate-model-provenance.ps1 -RequireComplete
+```
+
+The [model provenance ledger](../models/model-artifact-provenance.json) remains
+incomplete. A signed bundle can be inspected locally while these [Play release
+requirements](ROADMAP.md#model-bearing-public-play-distribution) are open.
 
 ---
 
 ## 3. Uploading to the Play Console
 
-1. **Play Console → Mindlayer → Production → Create new release**
-2. Upload `app-release.aab`
-3. Paste release notes from the `[x.y.z]` section of `CHANGELOG.md`
-4. Declare **Data safety** (this app collects user prompts in local logs — those
-   never leave the device; disclose accordingly)
-5. Declare **special use** foreground service — subtype string is in
-   `res/values/strings.xml` → `fgs_special_use_description`
-6. Review and roll out (staged rollout is recommended for the first production
-   release)
+1. After bundle and model verification, upload the AAB to Mindlayer's
+   **Internal testing** track and use the matching `CHANGELOG.md` entry.
+2. Verify Play-managed installation, model downloads, upgrade and recovery.
+   Pair the Play-installed service with the published Starlit Coffee 1.7.0 on
+   an eligible device and exercise consent and coffee-label recognition.
+3. Review Data safety and the special-use foreground service declaration
+   against the packaged app and its actual data flows. Promote the tested
+   bundle to production once the Play release requirements are satisfied.
 
 ---
 
@@ -344,14 +364,11 @@ unblocked.
 
 ## 6. Troubleshooting
 
-* **"Your upload key does not match the app signing key"** — the SHA-1 in the
-  Play Console's *App signing* page must match what `:app:signingReport`
-  prints for the `release` variant. You're either using a different `.jks`
-  than Play has on file, or `keystore.properties` is resolving to the wrong
-  `storeFile`.
-* **"Version code X has already been used"** — bump `versionCode` in
-  `app/build.gradle.kts` (monotonic integer; Play never accepts a
-  re-upload of the same code, even after deletion).
+* **Upload key mismatch** means the AAB's signer differs from the upload key
+  registered in Play Console. Check the key selected in the wizard or the
+  `storeFile` and `keyAlias` in `keystore.properties`.
+* **Version code already used** means the next upload needs a higher code.
+  Update `publishVersion` and `CHANGELOG.md` as described in section 2.1.
 * **R8 strips something legitimate and the app crashes at runtime** — add
   a narrow `-keep` rule to `app/proguard-rules.pro` (for app-owned code)
   or `sdk/consumer-rules.pro` / `shared/consumer-rules.pro` (for types

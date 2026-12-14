@@ -81,6 +81,13 @@
 }
 -dontwarn com.google.ai.edge.**
 
+# Tracebox's managed AAR references the compile-only native capture bridge.
+# MindlayerDiagnostics disables native capture in both app processes.
+-dontwarn dev.tracebox.nativecapture.HandlerStartPermit
+-dontwarn dev.tracebox.nativecapture.NativeRuntime
+-dontwarn dev.tracebox.nativecapture.TraceboxHandlerService
+-dontwarn dev.tracebox.nativecapture.TraceboxHandlerService$Companion
+
 # ── Kotlin coroutines ────────────────────────────────────────────────────────
 # Standard coroutines keep rules (R8 ships defaults, but explicit is safer
 # when using Flow from native-backed APIs).

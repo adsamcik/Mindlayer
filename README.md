@@ -138,7 +138,7 @@ local testing is required. Development remains sideload-only via `dev-install`.
 
 ## Releasing
 
-Production builds for the Play Store are **signed locally**. See [`docs/project/RELEASE.md`](docs/project/RELEASE.md) for the full keystore setup, `:app:bundleRelease` flow, R8 troubleshooting, and Play Console upload steps.
+Build the signed Play App Bundle in Android Studio with **Build > Generate Signed App Bundle or APK**, or use **Mindlayer - Build signed Play bundle** after configuring your local upload key. See the [Play release guide](docs/project/RELEASE.md) for model setup, bundle verification, and Play testing.
 
 ## Roadmap
 
