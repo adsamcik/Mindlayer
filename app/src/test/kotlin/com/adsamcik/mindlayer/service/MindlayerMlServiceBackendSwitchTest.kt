@@ -53,6 +53,9 @@ class MindlayerMlServiceBackendSwitchTest {
     private fun newService(): MindlayerMlService {
         val service = Robolectric.buildService(MindlayerMlService::class.java).get()
         setField(service, "logRepository", mockk<LogRepository>(relaxed = true))
+        setField(service, "memoryBudget", mockk<MemoryBudget> {
+            every { isBelowInferenceRamFloor } returns false
+        })
         mockkObject(MindlayerLog)
         every { MindlayerLog.i(any(), any(), any(), any()) } returns Unit
         every { MindlayerLog.w(any(), any(), any(), any(), any()) } returns Unit

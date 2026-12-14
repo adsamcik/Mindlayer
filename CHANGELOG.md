@@ -6,6 +6,29 @@ The project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [1.0.0-alpha.11] — 2026-12-14
+
+SDK and service version → `1.0.0-alpha.11`.
+
+### Changed
+
+- On-device AI requires at least 8 GB (8,000,000,000 bytes) of Android
+  kernel-reported total RAM. Mindlayer keeps chat, OCR, embeddings and
+  model prewarming unavailable if the device falls below that floor or
+  Android cannot verify its RAM. Chat and OCR readiness report low memory
+  so compatible apps can offer their fallback.
+
+### Compatibility
+
+- Starlit Coffee 1.7.0 ships Mindlayer SDK `1.0.0-alpha.10`. This service
+  uses the same Binder contract and RAM requirement. Starlit Coffee's
+  built-in label recognition and manual entry remain available.
+- Apps adopting the new SDK should use matching versions of `shared`,
+  `sdk`, `sdk-camerax`, and `sdk-camera-launcher`.
+- Use the code-only debug APK with debug client builds and separately
+  installed models. A production Starlit Coffee install connects to
+  Mindlayer's production service package.
+
 ## [1.0.0-alpha.10] — 2026-10-15
 
 SDK and service version → `1.0.0-alpha.10`. Upgrade all four Maven modules together.

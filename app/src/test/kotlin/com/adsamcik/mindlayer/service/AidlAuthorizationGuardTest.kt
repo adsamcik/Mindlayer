@@ -15,9 +15,9 @@ import java.nio.file.Paths
  *
  * It parses the method names from `IMindlayerService.aidl` and asserts each has
  * an `override fun <name>(` in `ServiceBinder.kt` whose body calls
- * `authorizeCall(`. Methods that intentionally use a different gate are listed
- * in [EXEMPT] with a justification, so adding a new exemption is a deliberate,
- * reviewable edit.
+ * `authorizeCall(` directly or through the inference gate. Methods that use
+ * a different gate are listed in [EXEMPT] with a justification, so adding
+ * a new exemption is a deliberate, reviewable edit.
  *
  * Complements [ServiceBinderAuthorizationTest] (which behaviourally proves the
  * gate fires for a first-time UID and that `ping` uses a ping-specific throttle).
@@ -29,6 +29,12 @@ class AidlAuthorizationGuardTest {
         val root = repoRoot()
         val aidl = readText(root.resolve("sdk/src/main/aidl/com/adsamcik/mindlayer/IMindlayerService.aidl"))
         val binder = readText(root.resolve("app/src/main/kotlin/com/adsamcik/mindlayer/service/ServiceBinder.kt"))
+        val inferenceGateBody = binder.substringAfter("private fun authorizeInferenceCall(", "")
+            .substringAfter('{', "").trimStart()
+        assertTrue(
+            "The inference gate must authorize the caller before checking device support",
+            inferenceGateBody.startsWith("val identity = authorizeCall(cost)"),
+        )
 
         val methods = aidlMethodNames(aidl)
         assertTrue(
@@ -44,12 +50,12 @@ class AidlAuthorizationGuardTest {
                 violations += "$name: no `override fun $name(` found in ServiceBinder"
                 continue
             }
-            if (!body.contains("authorizeCall(")) {
-                violations += "$name: ServiceBinder override does not call authorizeCall()"
+            if (!body.contains("authorizeCall(") && !body.contains("authorizeInferenceCall(")) {
+                violations += "$name: ServiceBinder override does not call an authorization gate"
             }
         }
         assertTrue(
-            "Every external AIDL method must call authorizeCall() (default-deny gate) or be an " +
+            "Every external AIDL method must call the default-deny gate or be an " +
                 "explicitly-justified exemption. Violations:\n" + violations.joinToString("\n"),
             violations.isEmpty(),
         )

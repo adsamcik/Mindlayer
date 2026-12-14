@@ -44,7 +44,7 @@ In your client app's `build.gradle.kts`:
 
 ```kotlin
 dependencies {
-    implementation("com.adsamcik.mindlayer:sdk:1.0.0-alpha.10")
+    implementation("com.adsamcik.mindlayer:sdk:1.0.0-alpha.11")
     // 'shared' types are included transitively via 'api' dependency
 }
 ```
