@@ -6,6 +6,16 @@
     "Obtain publisher export records tied to the exact Gemma 4 and EmbeddingGemma 2 SHA-256 values, including upstream checkpoint revision and hash, build tool revisions, export commands, quantization parameters and calibration inputs or confirmation that no separate calibration was run.",
     "Verify the Apache license and model notices in the exact upload-signed Play bundle and qualify the updated runtime with its models."
   ],
+  "latestLocalPlayBundle": {
+    "sourceRevision": "7f32c95505928b375ef65b6444b77a88266673a5",
+    "applicationId": "com.adsamcik.mindlayer",
+    "versionName": "1.0.0-alpha.11",
+    "versionCode": 10000011,
+    "sha256": "3f96e72b3f2ab582a44a6038fc2951075aabd2a129a5c15bc207a0461723f9f3",
+    "signing": "disposable local test key",
+    "verifiedModelPayloads": 7,
+    "verifiedLicenseFiles": ["Apache-2.0.txt", "NOTICE.txt"]
+  },
   "latestPaddleOcrConversion": {
     "run": "https://github.com/adsamcik/Mindlayer/actions/runs/49600936665",
     "workflowRevision": "05b6489de58b949e4a1565d303c252881da41e99",
@@ -35,14 +45,20 @@
       "source": {
         "status": "verified",
         "uri": "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/blob/6e5c4f1e395deb959c494953478fa5cec4b8008f/gemma-4-E2B-it.litertlm",
-        "revision": "6e5c4f1e395deb959c494953478fa5cec4b8008f"
+        "revision": "6e5c4f1e395deb959c494953478fa5cec4b8008f",
+        "uploadRevision": "6e5c4f1e395deb959c494953478fa5cec4b8008f"
       },
       "conversion": {
         "status": "unverified",
         "toolchain": "All ten TensorFlow Lite sections report TensorFlow 2.22.0, converter API 2, and TF_SAVED_MODEL in their embedded conversion metadata. The upstream exporter, quantizer and container builder revisions remain unknown.",
         "command": null,
         "quantization": "Publisher documents mixed 2-, 4- and 8-bit weights for the 2583 MB Gemma 4 mobile export. Nine sections report QUANTIZATION_AWARE_TRAINING; the audio adapter reports no optimization modes.",
-        "calibration": null
+        "calibration": null,
+        "publisherEvidence": {
+          "scope": "A LiteRT Torch contributor identifies variants of Google's E2B mobile QAT checkpoint family and quantized Safetensors conversion for the prebuilt Gemma 4 LiteRT-LM bundles. The exact input revision and build recipe for this artifact remain unverified.",
+          "checkpointFamily": "https://huggingface.co/google/gemma-4-E2B-it-qat-mobile-transformers",
+          "source": "https://github.com/google-ai-edge/litert-torch/issues/998#issuecomment-4704841731"
+        }
       },
       "license": {
         "status": "unverified",
@@ -148,14 +164,19 @@
       "source": {
         "status": "verified",
         "uri": "https://huggingface.co/litert-community/embeddinggemma-2-text-270m-litert-lm/blob/9be6e8b90982095dc05c2bd162e4b954ee4dbac7/embeddinggemma-2-text-270m.litertlm",
-        "revision": "9be6e8b90982095dc05c2bd162e4b954ee4dbac7"
+        "revision": "9be6e8b90982095dc05c2bd162e4b954ee4dbac7",
+        "uploadRevision": "8c9f652b5233a80313d5c848f3656e492cf0397f"
       },
       "conversion": {
         "status": "unverified",
         "toolchain": "Both TFLite sections record TensorFlow 2.22.0, converter API 2, and TF_SAVED_MODEL. Upstream exporter, quantizer and packager revisions remain unknown.",
         "command": null,
         "quantization": "The publisher specifies per-channel int4 for text encoding and embeddings. Both TFLite sections record QUANTIZATION_AWARE_TRAINING.",
-        "calibration": null
+        "calibration": null,
+        "publisherEvidence": {
+          "scope": "Google's technical report describes the Q4_C per-channel int4 backbone and a separate quantization-aware training stage initialized and distilled from the frozen floating-point checkpoint after checkpoint merging. The exact input revision and build recipe for this artifact remain unverified.",
+          "source": "https://arxiv.org/html/2610.37364v1"
+        }
       },
       "license": {
         "status": "verified",

@@ -32,6 +32,14 @@ version `2` and source format `TF_SAVED_MODEL`. Nine sections record
 modes. The publisher describes the mobile build as mixed 2-, 4- and 8-bit.
 [Conversion metadata schema](https://github.com/tensorflow/tensorflow/blob/master/tensorflow/compiler/mlir/lite/schema/conversion_metadata.fbs) · [LiteRT model card](https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm)
 
+A LiteRT Torch contributor identifies variants of Google's Gemma 4 E2B
+mobile QAT checkpoint as inputs to the prebuilt LiteRT-LM family, using
+quantized Safetensors conversion. This identifies the checkpoint family.
+The exact input revision and historical invocation for Mindlayer's artifact
+remain open. The public multimodal export command documented in November
+2026 postdates this container's April 2026 creation.
+[Contributor's checkpoint clarification](https://github.com/google-ai-edge/litert-torch/issues/998#issuecomment-4704841731) · [Public multimodal export](https://github.com/google-ai-edge/litert-torch/issues/1039#issuecomment-6821491874)
+
 ## EmbeddingGemma 2 Text 270M
 
 The downloaded 164,626,432-byte CPU/GPU container matches the publisher's
@@ -41,6 +49,16 @@ Both record TensorFlow `2.22.0`, API version `2`, `TF_SAVED_MODEL` and
 weight sections inside the same container. The publisher specifies int4
 per-channel weights for the transformer and embedder.
 [Pinned publisher artifact](https://huggingface.co/litert-community/embeddinggemma-2-text-270m-litert-lm/blob/9be6e8b90982095dc05c2bd162e4b954ee4dbac7/embeddinggemma-2-text-270m.litertlm) · [Model card](https://huggingface.co/litert-community/embeddinggemma-2-text-270m-litert-lm/blob/9be6e8b90982095dc05c2bd162e4b954ee4dbac7/README.md)
+
+Hugging Face records the container upload at
+`8c9f652b5233a80313d5c848f3656e492cf0397f`. The pinned revision also
+includes later documentation, and its model file has the same verified
+SHA-256. Google's technical report describes the per-channel int4 backbone
+and quantization-aware training after checkpoint merging, initialized and
+distilled from a frozen floating-point checkpoint. The report establishes
+the training method for the model family. The individual checkpoint digest
+and the LiteRT export invocation remain open.
+[Model upload](https://huggingface.co/litert-community/embeddinggemma-2-text-270m-litert-lm/commit/8c9f652b5233a80313d5c848f3656e492cf0397f) · [Technical report](https://arxiv.org/html/2610.37364v1)
 
 Mindlayer uses the native LiteRT-LM Kotlin embedding engine with a 2,048-token
 limit and an embedded BPE tokenizer. It returns 768, 512, 256 or 128 dimensions
@@ -59,10 +77,12 @@ crashed during engine initialization. [LiteRT-LM 0.20.1 Maven POM](https://dl.go
 
 ## Publisher records still needed
 
-The embedded converter fields identify one stage of each export. Google's
-Gemma 4 export guide describes how to produce a new artifact. The ledger
-still needs a publisher export manifest or attestation tied to the two
-published file hashes. [Gemma 4 export guide](https://gemma.ai/deployment/litert/)
+The two pinned Hugging Face revisions report file sizes and SHA-256 values
+that match the local cache, and both publisher cards declare Apache 2.0.
+The ledger still needs a publisher export manifest or attestation tied to
+each file hash.
+Google's export guide covers newly produced artifacts.
+[Gemma 4 file receipt](https://huggingface.co/api/models/litert-community/gemma-4-E2B-it-litert-lm/revision/6e5c4f1e395deb959c494953478fa5cec4b8008f?blobs=true) · [EmbeddingGemma 2 file receipt](https://huggingface.co/api/models/litert-community/embeddinggemma-2-text-270m-litert-lm/revision/9be6e8b90982095dc05c2bd162e4b954ee4dbac7?blobs=true) · [Gemma 4 export guide](https://gemma.ai/deployment/litert/)
 
 - **Gemma 4 E2B** `181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c`
   with container UUID `2fa073f5-2d5e-44ff-8bb9-64d926dc40e2`.
@@ -158,7 +178,9 @@ Local packaging verification used a disposable key. Bundletool validated
 the four asset packs and the base manifest for `com.adsamcik.mindlayer`
 `1.0.0-alpha.11` (10000011). All seven packaged model payloads matched the
 ledger, and the two license files matched the repository copies byte for
-byte. The Play upload certificate and Play-installed pairing remain open.
+byte. The verified AAB was built from `7f32c955` and has SHA-256
+`3f96e72b3f2ab582a44a6038fc2951075aabd2a129a5c15bc207a0461723f9f3`.
+The Play upload certificate and Play-installed pairing remain open.
 
 ## Before Play distribution
 
