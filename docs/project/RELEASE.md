@@ -263,6 +263,7 @@ jarsigner -verify $bundle
 keytool -printcert -jarfile $bundle
 java -jar $bundletool validate "--bundle=$bundle"
 java -jar $bundletool dump manifest "--bundle=$bundle" --module=base
+jar tf $bundle | Select-String '^base/assets/model-licenses/'
 Get-FileHash -Algorithm SHA256 $bundle
 ```
 
@@ -271,8 +272,9 @@ Confirm `jarsigner` reports `jar verified` and compare the certificate SHA-256
 to the **upload key certificate** in Play Console. The base manifest should
 identify `com.adsamcik.mindlayer` and the intended version. For
 `1.0.0-alpha.11`, the expected `versionCode` is `10000011`. Gradle checks the
-four stable asset-pack names in the bundle. Keep the AAB hash with the validation
-results. See [Android app signing](https://developer.android.com/studio/publish/app-signing).
+four stable asset-pack names and four model license files in the base module.
+Keep the AAB hash with the validation results. See
+[Android app signing](https://developer.android.com/studio/publish/app-signing).
 
 Run the model provenance gate after building and before distributing the
 bundle. It checks the generated model manifests against the provenance ledger.
@@ -292,6 +294,9 @@ model-bearing AAB via any Play track.
 
 1. After bundle and model verification, upload the AAB to Mindlayer's
    **Internal testing** track and use the matching `CHANGELOG.md` entry.
+   Provide the license materials and collect acceptance using the
+   [internal tester agreement](PLAY_INTERNAL_TESTER_TERMS.md) before granting
+   access or making the candidate available to existing testers.
 2. On an eligible Android device with at least 8,000,000,000 bytes of
    kernel-reported RAM, install Mindlayer from Play and download the on-demand
    packs from its Models screen. Verify interrupted download recovery and

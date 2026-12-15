@@ -1,0 +1,30 @@
+Mindlayer model notices
+
+Gemma 4 E2B IT
+Origin: Google and LiteRT Community
+https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm
+License: Apache License, Version 2.0. See Apache-2.0.txt.
+Mindlayer split the published LiteRT-LM container into two delivery fragments.
+The app reconstructs the original container from those fragments.
+
+EmbeddingGemma 300M
+Origin: Google and LiteRT Community
+https://huggingface.co/litert-community/embeddinggemma-300m
+Mindlayer renamed the published weights and SentencePiece tokenizer for its
+model cache. Both files retain the publisher's bytes.
+
+Gemma is provided under and subject to the Gemma Terms of Use found at gemma.ai/resources/terms
+
+EmbeddingGemma recipients are subject to Section 3.2 of the Gemma Terms of
+Use. See Gemma-Terms-of-Use.txt and https://gemma.ai/resources/prohibited-use/.
+
+PaddleOCR PP-OCRv5 mobile and PP-LCNet text-line orientation
+Origin: PaddlePaddle and the PaddleOCR authors
+https://github.com/PaddlePaddle/PaddleOCR
+https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det
+https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_rec
+https://huggingface.co/PaddlePaddle/PP-LCNet_x0_25_textline_ori
+License: Apache License, Version 2.0. See Apache-2.0.txt.
+Mindlayer converted the three inference models from Paddle through ONNX to
+float32 TensorFlow Lite with fixed input shapes and GPU compatibility changes.
+Mindlayer appended a space token to the upstream recognition dictionary.

@@ -201,9 +201,13 @@ val validateReleaseAssetPackContents = tasks.register("validateReleaseAssetPackC
 
 val validateReleaseBundleAssetPackNames = tasks.register("validateReleaseBundleAssetPackNames") {
     group = "verification"
-    description = "Verifies the final AAB contains exactly the four stable on-demand pack names."
+    description = "Verifies the release AAB's on-demand packs and model license files."
     inputs.file(releaseBundleFile)
     inputs.property("expectedAssetPackNames", expectedReleaseAssetPackNames.sorted().joinToString("|"))
+    inputs.property(
+        "modelLicenseFiles",
+        listOf("Apache-2.0.txt", "Gemma-Terms-of-Use.txt", "Gemma-Prohibited-Use-Policy.txt", "NOTICE.txt"),
+    )
     // The check runs entirely from `inputs` (captured above at configuration time) instead of
     // closing over top-level script properties/functions directly: referencing a `.gradle.kts`
     // script's own top-level `val`/`fun` from inside a `doLast` captures an unserializable
@@ -220,6 +224,11 @@ val validateReleaseBundleAssetPackNames = tasks.register("validateReleaseBundleA
             .toSortedSet()
         val manifestEntry = Regex("^[^/]+/manifest/AndroidManifest\\.xml$")
         val actual = ZipFile(bundle).use { zip ->
+            val missingLicenses = (inputs.properties["modelLicenseFiles"] as List<*>)
+                .filter { (zip.getEntry("base/assets/model-licenses/$it")?.size ?: 0L) <= 0L }
+            if (missingLicenses.isNotEmpty()) {
+                throw GradleException("Release AAB is missing model license files: ${missingLicenses.joinToString()}.")
+            }
             zip.entries().asSequence()
                 .map { it.name }
                 .filter(manifestEntry::matches)

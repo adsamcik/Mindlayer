@@ -5,7 +5,7 @@
   "releaseBlockers": [
     "Recover the publisher's converter versions, export commands, and calibration evidence for the exact Gemma 4 and EmbeddingGemma exports.",
     "Recover the original PaddleOCR run inputs and PaddleX archive digests, or qualify a new conversion with immutable input and output records.",
-    "Verify the redistribution materials for the Play-distributed bundle, including the EmbeddingGemma agreement, notice, and tester terms."
+    "Verify the prepared model license files in the exact Play bundle and approve the EmbeddingGemma tester agreement before collecting acceptance and granting track access."
   ],
   "runtimes": [
     {

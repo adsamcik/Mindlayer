@@ -62,8 +62,31 @@ The [PaddleOCR v3.5.0 dictionary](https://github.com/PaddlePaddle/PaddleOCR/blob
 was independently reproduced. Appending a single space and LF to the
 upstream LF-terminated file produced the exact 74,014-byte cache file.
 
-The local test-signed bundle contains dependency license entries. The model
-packs and base assets contain no model-specific license or notice files.
+## Fresh PaddleOCR conversion
+
+Run the manual **Build PaddleOCR PP-OCRv5 mobile .tflite models** workflow on
+the GitHub ref carrying the updated recipe. The [input verifier](../../scripts/build-paddleocr-models/fetch-ci-inputs.sh)
+checks the three PaddleX archives and the immutable dictionary against their
+SHA-256 pins before extraction or conversion. The job uses Paddle2ONNX 2.1.0
+and onnx2tf 2.4.0 with the shared dependency requirements.
+
+Save `paddleocr-ppocrv5-mobile-<run-id>-<attempt>` in the release evidence
+store before the Actions artifact expires. Keep the four outputs,
+`expected_shas.txt`, and the `provenance/` folder together. The folder records
+the fetched URLs, verified digests, extracted converter input hashes, source
+commit, runner, installed packages, conversion commands and output sizes.
+Review the candidate hashes against the ledger. Qualify any replacement with
+Mindlayer's actual OCR runtime and the Starlit Coffee 1.7.0 test before using
+it in a subsequent release candidate.
+
+## Model license materials
+
+The release source set includes the [model license folder](../../app/src/release/assets/model-licenses/).
+The Apache license text comes from the Apache Software Foundation. The
+EmbeddingGemma agreement and use policy are copies of Google's published
+plain-text exports. The notice identifies each upstream model and Mindlayer's
+changes. The signed-bundle task checks for all four files in the base module.
+[Apache license text](https://www.apache.org/licenses/LICENSE-2.0.txt) · [Gemma agreement copy](https://gemma.ai/resources/terms.md.txt) · [Gemma use policy copy](https://gemma.ai/resources/prohibited-use.md.txt)
 
 ## Before Play distribution
 
@@ -71,10 +94,9 @@ packs and base assets contain no model-specific license or notice files.
   For OCR, retain the workflow revision, dispatch inputs, source archive
   SHA-256 values, and output hashes for the actual build.
 - Verify model-specific license copies, notices, and modification attribution
-  in the distribution. Gemma 4 and the Paddle releases identify Apache-2.0.
-  EmbeddingGemma's terms also require a copy of the agreement, the specified
-  notice, and enforceable use restrictions for recipients. Apply those terms
-  to the tester distribution. [Gemma 4 license](https://gemma.ai/resources/apache-2/) · [EmbeddingGemma terms](https://gemma.ai/resources/terms/#31-distribution-and-redistribution)
+  in the exact bundle. Use the [tester agreement and enrollment steps](../project/PLAY_INTERNAL_TESTER_TERMS.md)
+  to provide the required materials and obtain acceptance before track access.
+  [Gemma 4 license](https://gemma.ai/resources/apache-2/) · [EmbeddingGemma terms](https://gemma.ai/resources/terms/#31-distribution-and-redistribution)
 - Run `scripts/validate-model-provenance.ps1 -RequireComplete` after building
   with the verified cache. The gate currently fails with `releaseReady: false`.
   Google Play's internal track distributes the bundle to testers. Use the

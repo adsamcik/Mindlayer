@@ -26,6 +26,7 @@ gradlew.bat text eol=crlf
 third_party/tracebox/*.patch text eol=lf whitespace=-blank-at-eol
 third_party/tracebox/LICENSE whitespace=-blank-at-eof
 third_party/tracebox/NOTICE whitespace=-blank-at-eof
+app/src/release/assets/model-licenses/*.txt text eol=lf
 
 # AIDL
 *.aidl text
