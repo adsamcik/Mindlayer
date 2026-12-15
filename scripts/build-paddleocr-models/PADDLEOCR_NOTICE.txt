@@ -1,0 +1,13 @@
+Mindlayer PaddleOCR conversion
+
+Upstream models and dictionary by PaddlePaddle and the PaddleOCR authors.
+https://github.com/PaddlePaddle/PaddleOCR
+https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det
+https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_rec
+https://huggingface.co/PaddlePaddle/PP-LCNet_x0_25_textline_ori
+
+Licensed under the Apache License, Version 2.0. See LICENSE.txt.
+
+Mindlayer converted the three inference models from Paddle through ONNX to
+float32 TensorFlow Lite with fixed input shapes and GPU compatibility changes.
+Mindlayer appended a space token to the upstream recognition dictionary.
