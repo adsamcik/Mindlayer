@@ -12,13 +12,8 @@ name: Build PaddleOCR PP-OCRv5 mobile .tflite models
 #   .tflite x 3  +  dict.txt
 #
 # This workflow is NOT part of the per-PR or per-push CI gate. It is
-# triggered manually whenever a new PP-OCRv5 mobile release lands upstream
-# and produces an artifact bundle a human reviews + uploads to Play
-# Asset Delivery. The SHA-256 values of the four artifacts are written
-# into the GitHub workflow summary and into the artifact ZIP's
-# `expected_shas.txt` so they can be plugged into the `MODEL_SHA256`,
-# `PADDLEOCR_DET_SHA256`, `PADDLEOCR_REC_SHA256`, `PADDLEOCR_CLS_SHA256`,
-# `PADDLEOCR_DICT_SHA256` repository variables.
+# triggered manually with the pinned inputs in fetch-ci-inputs.sh. It
+# produces candidate models, output hashes, and a conversion evidence folder.
 #
 # Privacy/security: no network access from the runtime artifacts; this
 # workflow only downloads upstream PaddleOCR sources at conversion time
@@ -76,19 +71,6 @@ name: Build PaddleOCR PP-OCRv5 mobile .tflite models
 
 on:
   workflow_dispatch:
-    inputs:
-      paddleocr_ref:
-        description: "PaddleOCR git ref (tag or sha) to convert from"
-        required: true
-        default: "v3.5.0"
-      paddle2onnx_version:
-        description: "paddle2onnx pip version (must be >=7 days old)"
-        required: true
-        default: "2.1.0"
-      onnx2tf_version:
-        description: "onnx2tf pip version (must be >=7 days old)"
-        required: true
-        default: "2.4.0"
 
 concurrency:
   group: build-paddleocr-models-${{ github.ref }}
@@ -106,6 +88,11 @@ jobs:
     steps:
       - name: Checkout repo
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      - name: Fetch and verify pinned PaddleOCR inputs
+        run: bash scripts/build-paddleocr-models/fetch-ci-inputs.sh
 
       - name: Set up Python 3.12
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
@@ -126,7 +113,7 @@ jobs:
           python -m venv .venv-paddle2onnx
           .venv-paddle2onnx/bin/python -m pip install --upgrade pip
           .venv-paddle2onnx/bin/python -m pip install \
-            "paddle2onnx==${{ inputs.paddle2onnx_version }}" \
+            "paddle2onnx==2.1.0" \
             -r scripts/build-paddleocr-models/requirements-paddle2onnx.txt
           .venv-paddle2onnx/bin/python -m pip check
 
@@ -138,56 +125,41 @@ jobs:
           # folds dynamic shape arithmetic chains before tf_converter sees
           # them. Requirement files hold the shared direct dependency pins.
           .venv-onnx2tf/bin/python -m pip install \
-            "onnx2tf==${{ inputs.onnx2tf_version }}" \
+            "onnx2tf==2.4.0" \
             -r scripts/build-paddleocr-models/requirements-onnx2tf.txt
           .venv-onnx2tf/bin/python -m pip check
 
           .venv-paddle2onnx/bin/python -c "import importlib.metadata as m; print('paddle2onnx=', m.version('paddle2onnx')); print('onnx=', m.version('onnx'))"
           .venv-onnx2tf/bin/python -c "import importlib.metadata as m; print('onnx2tf=', m.version('onnx2tf')); print('onnx=', m.version('onnx')); print('tensorflow=', m.version('tensorflow')); print('tf_keras=', m.version('tf_keras')); print('onnxsim=', m.version('onnxsim'))"
 
-      - name: Fetch PaddleOCR PP-OCRv5 mobile artifacts
-        env:
-          PADDLEOCR_REF: ${{ inputs.paddleocr_ref }}
+      - name: Record conversion environment
         run: |
           set -euo pipefail
-          mkdir -p paddle-src tflite-out
-          cd paddle-src
-          # PaddleOCR v3 publishes PP-OCRv5 mobile artifacts through the
-          # PaddleX official inference-model bucket. We download the release
-          # tag's source tree to pick up the canonical dictionary, then
-          # download det/rec plus the lightweight text-line orientation model.
-
-          # Source tree (for dict.txt):
-          curl -fsSL -o paddleocr-src.tar.gz \
-            "https://github.com/PaddlePaddle/PaddleOCR/archive/refs/tags/${PADDLEOCR_REF}.tar.gz"
-          tar -xzf paddleocr-src.tar.gz --strip-components=1 -C .
-
-          base_url="https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0"
-          declare -A model_urls=(
-            [det]="${base_url}/PP-OCRv5_mobile_det_infer.tar"
-            [rec]="${base_url}/PP-OCRv5_mobile_rec_infer.tar"
-            [cls]="${base_url}/PP-LCNet_x0_25_textline_ori_infer.tar"
-          )
-          declare -A model_dirs=(
-            [det]="PP-OCRv5_mobile_det_infer"
-            [rec]="PP-OCRv5_mobile_rec_infer"
-            [cls]="PP-LCNet_x0_25_textline_ori_infer"
-          )
-          for kind in det rec cls; do
-            tar_name="${model_dirs[$kind]}.tar"
-            curl -fsSL -o "$tar_name" "${model_urls[$kind]}"
-            tar -xf "$tar_name"
-            if [ ! -d "${model_dirs[$kind]}" ]; then
-              echo "::error::Expected ${model_dirs[$kind]} after extracting $tar_name."
-              exit 1
-            fi
+          evidence=tflite-out/provenance
+          {
+            printf 'commit=%s\n' "$(git rev-parse HEAD)"
+            printf 'workflow=%s\n' "$GITHUB_WORKFLOW_REF"
+            printf 'run=%s/%s/actions/runs/%s\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"
+            printf 'attempt=%s\n' "$GITHUB_RUN_ATTEMPT"
+            printf 'image=%s %s\n' "${ImageOS:-unknown}" "${ImageVersion:-unknown}"
+            printf 'output_precision=float32\ncalibration=none\n'
+            python --version
+            uname -smr
+          } > "$evidence/run.txt"
+          for tool in paddle2onnx onnx2tf; do
+            ".venv-$tool/bin/python" -m pip freeze --all > "$evidence/$tool-packages.txt"
           done
-
-          ls -1
+          cp .github/workflows/build-paddleocr-models.yml "$evidence/workflow.yml"
+          sha256sum .github/workflows/build-paddleocr-models.yml \
+            scripts/build-paddleocr-models/{fetch-ci-inputs.sh,tflite_gpu_fixup.py,requirements-paddle2onnx.txt,requirements-onnx2tf.txt} \
+            > "$evidence/recipe.sha256"
 
       - name: Convert Paddle -> ONNX
         run: |
           set -euo pipefail
+          exec 9>>tflite-out/provenance/conversion-commands.log
+          BASH_XTRACEFD=9
+          set -x
           cd paddle-src
           declare -A model_dirs=(
             [det]="PP-OCRv5_mobile_det_infer"
@@ -213,6 +185,9 @@ jobs:
       - name: Convert ONNX -> TFLite (float32, mobile-tuned)
         run: |
           set -euo pipefail
+          exec 9>>tflite-out/provenance/conversion-commands.log
+          BASH_XTRACEFD=9
+          set -x
           cd tflite-out
           # LiteRT CompiledModel has no resize API in the Android Java surface
           # used by Mindlayer. Emit fixed-shape artifacts so the on-device
@@ -311,49 +286,33 @@ jobs:
           import tensorflow as tf
 
           expected = {
-              "det": [1, 640, 640, 3],
-              "rec": [1, 48, 320, 3],
-              "cls": [1, 80, 160, 3],
+              "det": ([1, 640, 640, 3], [1, 1, 640, 640]),
+              "rec": ([1, 48, 320, 3], [1, 40, 18385]),
+              "cls": ([1, 80, 160, 3], [1, 2]),
           }
 
-          for kind, shape in expected.items():
+          for kind, (input_shape, output_shape) in expected.items():
               path = f"paddleocr-ppocrv5-mobile-{kind}.tflite"
               interpreter = tf.lite.Interpreter(model_path=path)
-              input_details = interpreter.get_input_details()
-              if len(input_details) != 1:
-                  print(f"::error::{path} expected one input, found {len(input_details)}")
-                  sys.exit(1)
-              actual_shape = input_details[0]["shape"].tolist()
-              signature = input_details[0].get("shape_signature", input_details[0]["shape"]).tolist()
-              if actual_shape != shape:
-                  print(f"::error::{path} input shape {actual_shape} != expected {shape}")
-                  sys.exit(1)
-              if any(dim < 0 for dim in signature):
-                  print(f"::error::{path} still has dynamic input signature {signature}")
-                  sys.exit(1)
-              print(f"{path} input shape OK: {actual_shape}")
+              for role, details, shape in (
+                  ("input", interpreter.get_input_details(), input_shape),
+                  ("output", interpreter.get_output_details(), output_shape),
+              ):
+                  if len(details) != 1:
+                      sys.exit(f"{path} expected one {role}, found {len(details)}")
+                  tensor = details[0]
+                  actual = tensor["shape"].tolist()
+                  signature = tensor.get("shape_signature", tensor["shape"]).tolist()
+                  if actual != shape or signature != shape or tensor["dtype"] != tf.float32.as_numpy_dtype:
+                      sys.exit(f"{path} {role} expected float32 {shape}, found {tensor['dtype']} {actual} (signature {signature})")
+                  print(f"{path} {role}: float32 {shape}")
           PY
           ls -1
 
       - name: Stage character dictionary
         run: |
           set -euo pipefail
-          # PaddleOCR ppocr_v5_dict.txt path (subject to small changes
-          # across releases — keep this lookup tolerant).
-          for candidate in \
-            paddle-src/ppocr/utils/dict/ppocr_v5_dict.txt \
-            paddle-src/ppocr/utils/ppocr_keys_v5.txt \
-            paddle-src/ppocr/utils/dict/ppocrv5_dict.txt; do
-            if [ -f "$candidate" ]; then
-              cp "$candidate" tflite-out/paddleocr-ppocrv5-mobile-dict.txt
-              echo "Used dictionary: $candidate"
-              break
-            fi
-          done
-          if [ ! -f tflite-out/paddleocr-ppocrv5-mobile-dict.txt ]; then
-            echo "::error::Could not locate PP-OCRv5 character dictionary in source tree."
-            exit 1
-          fi
+          cp paddle-src/ppocrv5_dict.txt tflite-out/paddleocr-ppocrv5-mobile-dict.txt
           # PaddleOCR PP-OCRv5 mobile is trained with `use_space_char=True`,
           # so the exported rec head emits classCount = (raw dict size) + 1
           # space + 1 CTC blank = 18,385 classes for an 18,383-line raw
@@ -379,6 +338,9 @@ jobs:
         id: shas
         run: |
           set -euo pipefail
+          for tool in paddle2onnx onnx2tf; do
+            ".venv-$tool/bin/python" -m pip freeze --all > "tflite-out/provenance/$tool-packages-after.txt"
+          done
           cd tflite-out
           required_files=(
             paddleocr-ppocrv5-mobile-det.tflite
@@ -403,6 +365,12 @@ jobs:
             done
           } | tee expected_shas.txt
           {
+            printf 'file\tbytes\n'
+            for f in "${required_files[@]}"; do
+              printf '%s\t%s\n' "$f" "$(wc -c < "$f")"
+            done
+          } > provenance/output-sizes.tsv
+          {
             echo "## PaddleOCR PP-OCRv5 mobile conversion result"
             echo ""
             echo '```'
@@ -413,12 +381,13 @@ jobs:
       - name: Upload converted models
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: paddleocr-ppocrv5-mobile-tflite
+          name: paddleocr-ppocrv5-mobile-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             tflite-out/paddleocr-ppocrv5-mobile-det.tflite
             tflite-out/paddleocr-ppocrv5-mobile-rec.tflite
             tflite-out/paddleocr-ppocrv5-mobile-cls.tflite
             tflite-out/paddleocr-ppocrv5-mobile-dict.txt
             tflite-out/expected_shas.txt
+            tflite-out/provenance/
           retention-days: 30
           if-no-files-found: error
