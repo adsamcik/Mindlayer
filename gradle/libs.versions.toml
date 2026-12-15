@@ -7,10 +7,10 @@ coreKtx = "1.19.1"
 coroutines = "1.11.0"
 serialization = "1.11.0"
 room = "2.8.5"
-# LiteRT-LM 0.17.1 embeds LiteRT commit 9fe5be4 (2026-08-27).
+# LiteRT-LM's Android JNI library links against the LiteRT AAR in its Maven POM.
 # Re-check native packaging and device coexistence before changing this pair.
-litertlm = "0.17.1"
-litert = "2.2.0"
+litertlm = "0.20.1"
+litert = "2.4.1"
 junit = "4.13.2"
 mockk = "1.14.11"
 robolectric = "4.17"

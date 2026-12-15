@@ -7,16 +7,11 @@ License: Apache License, Version 2.0. See Apache-2.0.txt.
 Mindlayer split the published LiteRT-LM container into two delivery fragments.
 The app reconstructs the original container from those fragments.
 
-EmbeddingGemma 300M
-Origin: Google and LiteRT Community
-https://huggingface.co/litert-community/embeddinggemma-300m
-Mindlayer renamed the published weights and SentencePiece tokenizer for its
-model cache. Both files retain the publisher's bytes.
-
-Gemma is provided under and subject to the Gemma Terms of Use found at gemma.ai/resources/terms
-
-EmbeddingGemma recipients are subject to Section 3.2 of the Gemma Terms of
-Use. See Gemma-Terms-of-Use.txt and https://gemma.ai/resources/prohibited-use/.
+EmbeddingGemma 2 Text 270M
+Origin: Google DeepMind and LiteRT Community
+https://huggingface.co/litert-community/embeddinggemma-2-text-270m-litert-lm/blob/9be6e8b90982095dc05c2bd162e4b954ee4dbac7/embeddinggemma-2-text-270m.litertlm
+License: Apache License, Version 2.0. See Apache-2.0.txt.
+The distributed container retains the publisher's weights and tokenizer.
 
 PaddleOCR PP-OCRv5 mobile and PP-LCNet text-line orientation
 Origin: PaddlePaddle and the PaddleOCR authors

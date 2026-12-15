@@ -299,8 +299,6 @@ jobs:
             PADDLEOCR_REC_SHA256
             PADDLEOCR_CLS_SHA256
             PADDLEOCR_DICT_SHA256
-            EMBEDDING_MODEL_SHA256
-            EMBEDDING_TOKENIZER_SHA256
           )
           missing=()
           invalid=()
@@ -333,8 +331,6 @@ jobs:
           PADDLEOCR_REC_SHA256: ${{ vars.PADDLEOCR_REC_SHA256 }}
           PADDLEOCR_CLS_SHA256: ${{ vars.PADDLEOCR_CLS_SHA256 }}
           PADDLEOCR_DICT_SHA256: ${{ vars.PADDLEOCR_DICT_SHA256 }}
-          EMBEDDING_MODEL_SHA256: ${{ vars.EMBEDDING_MODEL_SHA256 }}
-          EMBEDDING_TOKENIZER_SHA256: ${{ vars.EMBEDDING_TOKENIZER_SHA256 }}
 
   build-bundle:
     runs-on: ubuntu-latest
@@ -365,8 +361,7 @@ jobs:
             ".models/paddleocr-ppocrv5-mobile-rec.tflite"
             ".models/paddleocr-ppocrv5-mobile-cls.tflite"
             ".models/paddleocr-ppocrv5-mobile-dict.txt"
-            ".models/embedding-gemma-300m-v1.tflite"
-            ".models/embedding-gemma-300m-v1.spm.model"
+            ".models/embeddinggemma-2-text-270m.litertlm"
           )
           missing=()
           for path in "${required_files[@]}"; do
@@ -404,17 +399,13 @@ jobs:
             -PpaddleOcrDetSha256="${PADDLEOCR_DET_SHA256}" \
             -PpaddleOcrRecSha256="${PADDLEOCR_REC_SHA256}" \
             -PpaddleOcrClsSha256="${PADDLEOCR_CLS_SHA256}" \
-            -PpaddleOcrDictSha256="${PADDLEOCR_DICT_SHA256}" \
-            -PembeddingModelSha256="${EMBEDDING_MODEL_SHA256}" \
-            -PembeddingTokenizerSha256="${EMBEDDING_TOKENIZER_SHA256}"
+            -PpaddleOcrDictSha256="${PADDLEOCR_DICT_SHA256}"
         env:
           MODEL_SHA256: ${{ vars.MODEL_SHA256 }}
           PADDLEOCR_DET_SHA256: ${{ vars.PADDLEOCR_DET_SHA256 }}
           PADDLEOCR_REC_SHA256: ${{ vars.PADDLEOCR_REC_SHA256 }}
           PADDLEOCR_CLS_SHA256: ${{ vars.PADDLEOCR_CLS_SHA256 }}
           PADDLEOCR_DICT_SHA256: ${{ vars.PADDLEOCR_DICT_SHA256 }}
-          EMBEDDING_MODEL_SHA256: ${{ vars.EMBEDDING_MODEL_SHA256 }}
-          EMBEDDING_TOKENIZER_SHA256: ${{ vars.EMBEDDING_TOKENIZER_SHA256 }}
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}

@@ -496,8 +496,9 @@ private class ProtoReader(private val bytes: ByteArray) {
  */
 internal object SentencePieceTokenizerFactory {
     fun load(modelInfo: EmbeddingModelInfo): LiteRtEmbeddingBackend.SentencePieceTokenizer {
-        val file = File(modelInfo.tokenizerPath)
-        require(file.isFile) { "Tokenizer file not found: ${modelInfo.tokenizerPath}" }
+        val path = checkNotNull(modelInfo.tokenizerPath)
+        val file = File(path)
+        require(file.isFile) { "Tokenizer file not found: $path" }
         return SentencePieceUnigramTokenizer.load(file)
     }
 }

@@ -6,6 +6,7 @@ import android.os.Build
 import com.adsamcik.mindlayer.service.BuildConfig
 import com.adsamcik.mindlayer.service.logging.MindlayerLog
 import com.adsamcik.mindlayer.service.logging.safeLabel
+import com.adsamcik.mindlayer.service.modeldelivery.ModelDeliveryCatalog.EMBEDDINGS_FILENAME
 import com.adsamcik.mindlayer.service.modeldelivery.ModelDeliveryFileLock
 import com.adsamcik.mindlayer.service.modeldelivery.ModelFamily
 import org.json.JSONObject
@@ -103,7 +104,7 @@ object ModelRegistry {
             if (dir == null || !dir.isDirectory) return
             val dirCanonical = try { dir.canonicalFile } catch (_: Exception) { dir.absoluteFile }
             dir.listFiles()
-                ?.filter { it.isFile && it.name.endsWith(MODEL_EXTENSION) }
+                ?.filter { it.isFile && it.name.endsWith(MODEL_EXTENSION) && it.name != EMBEDDINGS_FILENAME }
                 ?.forEach { file ->
                     if (file.name in seen) return@forEach
                     if (!SAFE_NAME_PATTERN.matches(file.name)) {

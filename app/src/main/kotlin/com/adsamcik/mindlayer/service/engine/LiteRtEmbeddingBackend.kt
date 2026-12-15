@@ -144,7 +144,17 @@ class LiteRtEmbeddingBackend internal constructor(
         }
 
         checkMemoryHeadroom(model)
-        val selectedBackend = resolveBackend(preferredBackend)
+        // The generic publisher bundle supports CPU and GPU. NPU requires separate
+        // SoC-specific weights that the production pack does not carry.
+        val selectedBackend = if (model.tokenizerPath == null) {
+            LiteRtAcceleratorResolver.resolveBackend(
+                requested = if (preferredBackend == "GPU") "GPU" else "CPU",
+                featureName = "embeddings",
+                nativeLibraryDir = context.applicationInfo.nativeLibraryDir,
+            ).backend
+        } else {
+            resolveBackend(preferredBackend)
+        }
         try {
             attemptInit(model, selectedBackend)
         } catch (t: Throwable) {
@@ -204,16 +214,30 @@ class LiteRtEmbeddingBackend internal constructor(
         try {
             val newRunner = withContext(Dispatchers.IO) {
                 verifyArtifactFilesExist(model)
-                runnerFactory(model.modelPath, backend).also { created ->
+                val created = if (model.tokenizerPath == null) {
+                    LiteRtLmEmbeddingRunner(
+                        model.modelPath,
+                        backend,
+                        model.maxContextTokens,
+                        context.cacheDir.absolutePath,
+                    )
+                } else {
+                    runnerFactory(model.modelPath, backend)
+                }
+                created.also {
                     pendingRunner = created
                 }
             }
             runner = newRunner
             pendingRunner = null
-            tokenizer = tokenizerFactory(model)
+            tokenizer = if (newRunner is LiteRtLmEmbeddingRunner) {
+                NoOpSentencePieceTokenizer
+            } else {
+                withContext(Dispatchers.IO) { tokenizerFactory(model) }
+            }
             loadedModel = model
             backendLabel = backend
-            if (tokenizer === NoOpSentencePieceTokenizer) {
+            if (newRunner !is LiteRtLmEmbeddingRunner && tokenizer === NoOpSentencePieceTokenizer) {
                 // One-time WARN at init time avoids per-call log spam from
                 // the tokenize() path. The default factory now loads a real
                 // SentencePiece tokenizer, so this warning fires only when
@@ -233,7 +257,9 @@ class LiteRtEmbeddingBackend internal constructor(
             // L2 normalisation and cosine similarity. Detecting this at
             // init lets the outer catch in `initialize()` re-init on CPU
             // before any caller sees a bad vector.
-            if (backend != "CPU") {
+            if (newRunner is LiteRtLmEmbeddingRunner) {
+                withContext(Dispatchers.IO) { newRunner.runText("coffee", model.nativeDim, true) }
+            } else if (backend != "CPU") {
                 validateBackendNumerics(model, newRunner)
             }
             MindlayerLog.i(
@@ -299,6 +325,20 @@ class LiteRtEmbeddingBackend internal constructor(
 
         return@withLock withContext(Dispatchers.IO) {
             runInference(model, activeRunner, tokens, dim, normalize)
+        }
+    }
+
+    override suspend fun embedText(
+        text: String,
+        outputDim: Int?,
+        normalize: Boolean,
+    ): EmbeddedText = mutex.withLock {
+        val model = checkNotNull(loadedModel)
+        val activeRunner = checkNotNull(runner as? LiteRtLmEmbeddingRunner)
+        val dim = outputDim ?: model.nativeDim
+        require(dim in model.supportedDims) { "Unsupported embedding output dimension: $dim" }
+        withContext(Dispatchers.IO) {
+            activeRunner.runTextFittingModel(text, dim, normalize)
         }
     }
 
@@ -371,9 +411,7 @@ class LiteRtEmbeddingBackend internal constructor(
 
     private fun verifyArtifactFilesExist(model: EmbeddingModelInfo) {
         require(File(model.modelPath).isFile) { "Embedding model file missing: ${model.modelPath}" }
-        require(File(model.tokenizerPath).isFile) {
-            "Embedding tokenizer file missing: ${model.tokenizerPath}"
-        }
+        model.tokenizerPath?.let { require(File(it).isFile) { "Embedding tokenizer file missing" } }
     }
 
     /**

@@ -97,8 +97,7 @@ val paddleOcrRecSha256 = resolveModelSha("paddleOcrRecSha256", "paddleocr-ppocrv
 val paddleOcrClsSha256 = resolveModelSha("paddleOcrClsSha256", "paddleocr-ppocrv5-mobile-cls.tflite")
 val paddleOcrDictSha256 = resolveModelSha("paddleOcrDictSha256", "paddleocr-ppocrv5-mobile-dict.txt")
 
-val embeddingModelSha256 = resolveModelSha("embeddingModelSha256", "embedding-gemma-300m-v1.tflite")
-val embeddingTokenizerSha256 = resolveModelSha("embeddingTokenizerSha256", "embedding-gemma-300m-v1.spm.model")
+val embeddingFilename = "embeddinggemma-2-text-270m.litertlm"
 
 // Resolve the asset-pack integrity-manifest paths at configuration time so the
 // validator doLast actions capture plain Strings (config-cache safe) instead of
@@ -107,8 +106,12 @@ val gemmaIntegrityManifestPath: String = rootProject.layout.projectDirectory
     .file("gemma_model/src/main/assets/model_integrity.json").asFile.absolutePath
 val paddleIntegrityManifestPath: String = rootProject.layout.projectDirectory
     .file("paddleocr_model/src/main/assets/paddleocr_model_integrity.json").asFile.absolutePath
-val embeddingIntegrityManifestPath: String = rootProject.layout.projectDirectory
-    .file("gemma_embed_model/src/main/assets/embedding_model_integrity.json").asFile.absolutePath
+val embeddingManifestFile = rootProject.layout.projectDirectory
+    .file("gemma_embed_model/src/main/assets/embedding_model_integrity.json")
+val embeddingModelSha256 = Regex("\"sha256\"\\s*:\\s*\"([0-9a-f]{64})\"")
+    .find(providers.fileContents(embeddingManifestFile).asText.get())?.groupValues?.get(1)
+    ?: throw GradleException("Missing the pinned EmbeddingGemma 2 SHA-256.")
+val embeddingAssetFile = embeddingManifestFile.asFile.resolveSibling(embeddingFilename)
 val paddleAssetPaths = mapOf(
     "detection" to rootProject.layout.projectDirectory
         .file("paddleocr_model/src/main/assets/paddleocr-ppocrv5-mobile-det.tflite").asFile.absolutePath,
@@ -118,12 +121,6 @@ val paddleAssetPaths = mapOf(
         .file("paddleocr_model/src/main/assets/paddleocr-ppocrv5-mobile-cls.tflite").asFile.absolutePath,
     "dictionary" to rootProject.layout.projectDirectory
         .file("paddleocr_model/src/main/assets/paddleocr-ppocrv5-mobile-dict.txt").asFile.absolutePath,
-)
-val embeddingAssetPaths = mapOf(
-    "weights" to rootProject.layout.projectDirectory
-        .file("gemma_embed_model/src/main/assets/embedding-gemma-300m-v1.tflite").asFile.absolutePath,
-    "tokenizer" to rootProject.layout.projectDirectory
-        .file("gemma_embed_model/src/main/assets/embedding-gemma-300m-v1.spm.model").asFile.absolutePath,
 )
 val releaseAssetAllowlists = mapOf(
     rootProject.layout.projectDirectory.dir("gemma_model/src/main/assets").asFile.absolutePath to setOf(
@@ -140,8 +137,7 @@ val releaseAssetAllowlists = mapOf(
     rootProject.layout.projectDirectory.dir("gemma_embed_model/src/main/assets").asFile.absolutePath to setOf(
         ".gitkeep",
         "embedding_model_integrity.json",
-        "embedding-gemma-300m-v1.tflite",
-        "embedding-gemma-300m-v1.spm.model",
+        embeddingFilename,
     ),
     rootProject.layout.projectDirectory.dir("paddleocr_model/src/main/assets").asFile.absolutePath to setOf(
         ".gitkeep",
@@ -163,7 +159,6 @@ val releaseBundleFile = layout.buildDirectory.file("outputs/bundle/release/app-r
 val validateReleaseAssetPackContents = tasks.register("validateReleaseAssetPackContents") {
     dependsOn(
         ":provisionGemmaFragments",
-        ":gemma_embed_model:generateEmbeddingModelIntegrityManifest",
         ":gemma_embed_model:provisionReleaseModelAssets",
         ":paddleocr_model:generatePaddleOcrModelIntegrityManifest",
         ":paddleocr_model:provisionReleaseModelAssets",
@@ -206,8 +201,9 @@ val validateReleaseBundleAssetPackNames = tasks.register("validateReleaseBundleA
     inputs.property("expectedAssetPackNames", expectedReleaseAssetPackNames.sorted().joinToString("|"))
     inputs.property(
         "modelLicenseFiles",
-        listOf("Apache-2.0.txt", "Gemma-Terms-of-Use.txt", "Gemma-Prohibited-Use-Policy.txt", "NOTICE.txt"),
+        listOf("Apache-2.0.txt", "NOTICE.txt"),
     )
+    inputs.property("embeddingFilename", embeddingFilename)
     // The check runs entirely from `inputs` (captured above at configuration time) instead of
     // closing over top-level script properties/functions directly: referencing a `.gradle.kts`
     // script's own top-level `val`/`fun` from inside a `doLast` captures an unserializable
@@ -228,6 +224,15 @@ val validateReleaseBundleAssetPackNames = tasks.register("validateReleaseBundleA
                 .filter { (zip.getEntry("base/assets/model-licenses/$it")?.size ?: 0L) <= 0L }
             if (missingLicenses.isNotEmpty()) {
                 throw GradleException("Release AAB is missing model license files: ${missingLicenses.joinToString()}.")
+            }
+            val embedBundle = inputs.properties["embeddingFilename"] as String
+            val embeddingAssets = zip.entries().asSequence()
+                .filter { !it.isDirectory && it.name.startsWith("gemma_embed_model/assets/") }
+                .map { it.name.removePrefix("gemma_embed_model/assets/") }
+                .toSet()
+            val expectedEmbeddingAssets = setOf(embedBundle, "embedding_model_integrity.json")
+            if (embeddingAssets - setOf(".gitkeep") != expectedEmbeddingAssets) {
+                throw GradleException("Release AAB has unexpected embedding assets: $embeddingAssets")
             }
             zip.entries().asSequence()
                 .map { it.name }
@@ -368,86 +373,26 @@ val validateReleasePaddleOcrSha256 = tasks.register("validateReleasePaddleOcrSha
     }
 }
 
-// Phase D #1 (release-validation): mirror the Gemma + PaddleOCR release
-// SHA guards for the two EmbeddingGemma on-demand asset-pack artifacts. The
-// :gemma_embed_model module's own generateEmbeddingModelIntegrityManifest
-// task already fails release builds if either -PembeddingModelSha256 or
-// -PembeddingTokenizerSha256 is missing/malformed; this validator adds
-// the same defense-in-depth cross-check on the :app side, ensuring the
-// manifest file on disk matches the properties passed in. Without this
-// cross-check, a buggy CI script could silently regenerate the manifest
-// with zero hashes while still passing the per-module guard.
 val validateReleaseEmbeddingSha256 = tasks.register("validateReleaseEmbeddingSha256") {
-    dependsOn(
-        ":gemma_embed_model:generateEmbeddingModelIntegrityManifest",
-        ":gemma_embed_model:provisionReleaseModelAssets",
-    )
+    dependsOn(":gemma_embed_model:provisionReleaseModelAssets")
     group = "verification"
-    description = "Fails release builds unless the EmbeddingGemma weights + tokenizer SHA-256 (from -Pembedding*Sha256 or the local cache) match embedding_model_integrity.json."
-    inputs.property("modelSha256", embeddingModelSha256)
-    inputs.property("tokenizerSha256", embeddingTokenizerSha256)
-    inputs.property("manifestPath", embeddingIntegrityManifestPath)
-    embeddingAssetPaths.forEach { (role, path) -> inputs.property("${role}AssetPath", path) }
+    description = "Checks the staged EmbeddingGemma 2 container against the committed publisher digest."
+    inputs.property("expectedSha256", embeddingModelSha256)
+    inputs.file(embeddingAssetFile)
     doLast {
-        val props = inputs.properties
-        val sha256Re = Regex("^[0-9a-f]{64}$")
-        val modelSha = props["modelSha256"] as String
-        val tokenizerSha = props["tokenizerSha256"] as String
-        val missing = buildList {
-            if (!sha256Re.matches(modelSha)) add("weights")
-            if (!sha256Re.matches(tokenizerSha)) add("tokenizer")
-        }
-        if (missing.isNotEmpty()) {
-            throw GradleException(
-                "Release builds need EmbeddingGemma SHA-256 digests for: ${missing.joinToString(", ")}. " +
-                    "Set MINDLAYER_MODEL_CACHE (or -Pmindlayer.modelCache=<dir>) so they can be " +
-                    "derived from the cached files, or pass -PembeddingModelSha256 / -PembeddingTokenizerSha256.",
-            )
-        }
-        val manifest = File(props["manifestPath"] as String)
-        if (!manifest.isFile) {
-            throw GradleException(
-                "Release builds require gemma_embed_model/src/main/assets/embedding_model_integrity.json.",
-            )
-        }
-        val byRole = Regex(
-            """"filename"\s*:\s*"([^"]+)"\s*,\s*"sha256"\s*:\s*"([0-9a-f]{64})"\s*,\s*"role"\s*:\s*"([^"]+)"""",
-        )
-            .findAll(manifest.readText())
-            .associate { match -> match.groupValues[3] to match.groupValues[2] }
-
-        fun assertRole(role: String, expected: String) {
-            val actual = byRole[role]
-                ?: throw GradleException(
-                    "embedding_model_integrity.json missing entry for role '$role'.",
-                )
-            if (actual != expected.lowercase()) {
-                throw GradleException(
-                    "embedding_model_integrity.json sha256 for '$role' does not match the expected digest.",
-                )
-            }
-            val asset = File(props["${role}AssetPath"] as String)
-            if (!asset.isFile) {
-                throw GradleException("Staged EmbeddingGemma asset is missing for role '$role'.")
-            }
-            val digest = MessageDigest.getInstance("SHA-256")
-            asset.inputStream().buffered().use { input ->
-                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                while (true) {
-                    val read = input.read(buffer)
-                    if (read < 0) break
-                    digest.update(buffer, 0, read)
-                }
-            }
-            val stagedSha = digest.digest().joinToString("") { byte -> "%02x".format(byte) }
-            if (stagedSha != expected.lowercase()) {
-                throw GradleException(
-                    "Staged EmbeddingGemma asset for '$role' does not match its selected SHA-256 pin.",
-                )
+        val digest = MessageDigest.getInstance("SHA-256")
+        inputs.files.singleFile.inputStream().buffered().use { input ->
+            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
             }
         }
-        assertRole("weights", modelSha)
-        assertRole("tokenizer", tokenizerSha)
+        val actual = digest.digest().joinToString("") { byte -> "%02x".format(byte) }
+        if (actual != inputs.properties["expectedSha256"]) {
+            throw GradleException("The staged EmbeddingGemma 2 container differs from the release pin.")
+        }
     }
 }
 
@@ -809,7 +754,6 @@ android {
         // builds work without the manifest.
         buildConfigField("String", "MODEL_SHA256", "\"${modelSha256.lowercase()}\"")
         buildConfigField("String", "EMBEDDING_MODEL_SHA256", "\"${embeddingModelSha256.lowercase()}\"")
-        buildConfigField("String", "EMBEDDING_TOKENIZER_SHA256", "\"${embeddingTokenizerSha256.lowercase()}\"")
         buildConfigField("String", "PADDLE_OCR_DET_SHA256", "\"${paddleOcrDetSha256.lowercase()}\"")
         buildConfigField("String", "PADDLE_OCR_REC_SHA256", "\"${paddleOcrRecSha256.lowercase()}\"")
         buildConfigField("String", "PADDLE_OCR_CLS_SHA256", "\"${paddleOcrClsSha256.lowercase()}\"")
@@ -981,12 +925,7 @@ val releaseRuntimeComponents = providers.provider {
         .sorted()
 }
 
-// LiteRT 2.2.0's `litert` and `litert-api` AARs have byte-identical manifests
-// with the same package/namespace (upstream #8474). AGP's namespace uniqueness
-// switch is global, so `android.uniquePackageNames=false` would otherwise hide
-// unrelated future collisions too. Re-scan every external runtime AAR and
-// allow exactly this known, content-identical pair; fail closed on everything
-// else until Google fixes the published metadata and the workaround is removed.
+// Check the complete AAR graph and record the LiteRT API and implementation namespaces.
 val releaseRuntimeAars: FileCollection = files(
     providers.provider {
         configurations.getByName("releaseRuntimeClasspath")
@@ -1007,7 +946,7 @@ val releaseRuntimeAars: FileCollection = files(
 
 val validateAndroidAarNamespaces = tasks.register("validateAndroidAarNamespaces") {
     group = "verification"
-    description = "Rejects duplicate external AAR namespaces except LiteRT 2.2.0's known identical pair."
+    description = "Rejects duplicate external AAR namespaces and verifies the LiteRT API and implementation packages."
 
     val aarFiles = releaseRuntimeAars
     inputs.files(aarFiles)
@@ -1032,49 +971,28 @@ val validateAndroidAarNamespaces = tasks.register("validateAndroidAarNamespaces"
                 ?.groupValues
                 ?.get(1)
                 ?: return@mapNotNull null
-            Triple(namespace, aar.name, manifestBytes)
+            namespace to aar.name
         }
-        val duplicateNamespaces = manifests
-            .groupBy { it.first }
-            .filterValues { entries -> entries.size > 1 }
-        val expectedVersion = inputs.properties["liteRtVersion"] as String
-        val expectedLiteRtAars = setOf(
-            "litert-$expectedVersion.aar",
-            "litert-api-$expectedVersion.aar",
+        val duplicates = manifests.groupBy({ it.first }, { it.second })
+            .filterValues { it.size > 1 }
+        if (duplicates.isNotEmpty()) {
+            throw GradleException("Duplicate Android AAR namespaces: $duplicates")
+        }
+
+        val version = inputs.properties["liteRtVersion"] as String
+        val expected = mapOf(
+            "com.google.ai.edge.litert" to "litert-api-$version.aar",
+            "com.google.ai.edge.litert.impl" to "litert-$version.aar",
         )
-
-        duplicateNamespaces.forEach { (namespace, entries) ->
-            val names = entries.map { it.second }.toSet()
-            val manifestsAreIdentical = entries
-                .drop(1)
-                .all { it.third.contentEquals(entries.first().third) }
-            if (
-                namespace != "com.google.ai.edge.litert" ||
-                names != expectedLiteRtAars ||
-                !manifestsAreIdentical
-            ) {
-                throw GradleException(
-                    "Duplicate Android AAR namespace '$namespace' is not the exact allow-listed " +
-                        "LiteRT pair: files=${names.sorted()}, manifestsIdentical=$manifestsAreIdentical. " +
-                        "Do not rely on android.uniquePackageNames=false for unreviewed collisions.",
-                )
-            }
-        }
-
-        val liteRtEntries = manifests.filter { it.first == "com.google.ai.edge.litert" }
-        if (liteRtEntries.map { it.second }.toSet() != expectedLiteRtAars) {
-            throw GradleException(
-                "Expected the LiteRT namespace workaround to cover exactly $expectedLiteRtAars; got " +
-                    liteRtEntries.map { it.second }.sorted(),
-            )
+        val resolved = manifests.toMap()
+        if (expected.any { (namespace, filename) -> resolved[namespace] != filename }) {
+            throw GradleException("Expected the distinct LiteRT API and implementation packages from $expected")
         }
 
         markerFile.get().asFile.apply { parentFile.mkdirs() }.writeText(
             buildString {
                 appendLine("scannedAars=${resolvedAars.size}")
-                appendLine("duplicateNamespace=com.google.ai.edge.litert")
-                appendLine("allowedFiles=${expectedLiteRtAars.sorted().joinToString(",")}")
-                appendLine("manifestsIdentical=true")
+                expected.forEach { (namespace, filename) -> appendLine("$namespace=$filename") }
             },
         )
     }
@@ -1155,7 +1073,6 @@ tasks.configureEach {
         dependsOn(
             ":validateNoFullGemmaInAssetPacks",
             ":gemma_embed_model:provisionReleaseModelAssets",
-            ":gemma_embed_model:generateEmbeddingModelIntegrityManifest",
             ":paddleocr_model:provisionReleaseModelAssets",
             ":paddleocr_model:generatePaddleOcrModelIntegrityManifest",
         )
@@ -1215,7 +1132,9 @@ dependencies {
 
     implementation(project(":shared"))
     implementation(project(":sdk"))
-    implementation(libs.litertlm.android)
+    implementation(libs.litertlm.android) {
+        exclude(group = "com.google.android.play", module = "ai-delivery")
+    }
     implementation(libs.litert) {
         exclude(group = "com.google.android.play", module = "ai-delivery")
     }

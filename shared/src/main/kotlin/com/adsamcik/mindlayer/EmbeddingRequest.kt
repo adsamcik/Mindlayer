@@ -9,7 +9,7 @@ data class EmbeddingRequest(
     val text: String,
     /** Client-supplied opaque tag echoed back in EmbeddingResult.tag. Useful for batch result correlation. */
     val tag: String? = null,
-    /** Stable id from EmbeddingModelRegistry. null → service picks default. v1: only "embedding-gemma-300m-v1" valid. */
+    /** Stable ID from the service's advertised embedding models. Null selects the service default. */
     val modelId: String? = null,
     /** L2-normalize before returning. Default true (callers do cosine = dot product). */
     val normalize: Boolean = true,

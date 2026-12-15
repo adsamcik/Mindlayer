@@ -5,7 +5,7 @@ data class EmbeddingModelInfo(
     val id: String,
     val displayName: String,
     val modelPath: String,
-    val tokenizerPath: String,
+    val tokenizerPath: String?,
     val sizeBytes: Long,
     val nativeDim: Int,
     val supportedDims: List<Int>,

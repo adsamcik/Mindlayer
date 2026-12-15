@@ -856,8 +856,7 @@ class ModelDeliveryManager internal constructor(
 
         fun pinnedSha256(filename: String): String? = when (filename) {
             "gemma-4-E2B-it.litertlm" -> BuildConfig.MODEL_SHA256
-            "embedding-gemma-300m-v1.tflite" -> BuildConfig.EMBEDDING_MODEL_SHA256
-            "embedding-gemma-300m-v1.spm.model" -> BuildConfig.EMBEDDING_TOKENIZER_SHA256
+            ModelDeliveryCatalog.EMBEDDINGS_FILENAME -> BuildConfig.EMBEDDING_MODEL_SHA256
             "paddleocr-ppocrv5-mobile-det.tflite" -> BuildConfig.PADDLE_OCR_DET_SHA256
             "paddleocr-ppocrv5-mobile-rec.tflite" -> BuildConfig.PADDLE_OCR_REC_SHA256
             "paddleocr-ppocrv5-mobile-cls.tflite" -> BuildConfig.PADDLE_OCR_CLS_SHA256

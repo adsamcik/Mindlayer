@@ -6,7 +6,7 @@ The project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
-## [1.0.0-alpha.11] — 2026-12-14
+## [1.0.0-alpha.11] — 2026-12-15
 
 SDK and service version → `1.0.0-alpha.11`.
 
@@ -17,6 +17,8 @@ SDK and service version → `1.0.0-alpha.11`.
   model prewarming unavailable if the device falls below that floor or
   Android cannot verify its RAM. Chat and OCR readiness report low memory
   so compatible apps can offer their fallback.
+- Mindlayer uses EmbeddingGemma 2 Text 270M for on-device text embeddings.
+  Update the embedding model from the Models screen when prompted.
 
 ### Compatibility
 
@@ -25,6 +27,9 @@ SDK and service version → `1.0.0-alpha.11`.
   built-in label recognition and manual entry remain available.
 - Apps adopting the new SDK should use matching versions of `shared`,
   `sdk`, `sdk-camerax`, and `sdk-camera-launcher`.
+- Apps that store embeddings should regenerate vectors with the new
+  `embeddinggemma-2-text-270m` model ID before comparing them. The updated
+  runtime reports an unavailable token count as zero.
 - Use the code-only debug APK with debug client builds and separately
   installed models. A production Starlit Coffee install connects to
   Mindlayer's production service package.

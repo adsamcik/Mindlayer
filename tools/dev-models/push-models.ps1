@@ -25,7 +25,7 @@
     Push the chat model (Gemma 4 E2B .litertlm).
 
 .PARAMETER Embeddings
-    Push the EmbeddingGemma weights + tokenizer pair.
+    Push the EmbeddingGemma 2 container with its embedded tokenizer.
 
 .PARAMETER Paddleocr
     Push the four PaddleOCR PP-OCRv5 mobile files.
@@ -104,8 +104,7 @@ $GemmaFile = 'gemma-4-E2B-it.litertlm'
 $GemmaManifest = 'gemma_model/src/main/assets/model_integrity.json'
 
 $EmbeddingFiles = @(
-    'embedding-gemma-300m-v1.tflite',
-    'embedding-gemma-300m-v1.spm.model'
+    'embeddinggemma-2-text-270m.litertlm'
 )
 $EmbeddingManifest = 'gemma_embed_model/src/main/assets/embedding_model_integrity.json'
 

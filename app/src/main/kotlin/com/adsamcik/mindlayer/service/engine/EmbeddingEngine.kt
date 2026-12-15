@@ -115,32 +115,27 @@ class EmbeddingEngine(
 
         val prefixedText = EmbeddingTask.prefixFor(task) + text
         val startedNs = System.nanoTime()
-        val tokens = backend.tokenize(prefixedText, model.maxContextTokens)
-        // The [EmbeddingBackend.embed] contract delegates L2 normalization to
-        // the backend. Engine-level re-normalization here would be wasted
-        // work on already-unit vectors and a silent double-correction if a
-        // future backend returns scaled vectors that intentionally aren't
-        // unit-length. Keep normalization with the single owner (the backend
-        // implementation) so the responsibility chain stays clear.
-        val vector = backend.embed(tokens, outputDim, normalize)
+        val result = if (model.tokenizerPath == null) {
+            backend.embedText(prefixedText, outputDim, normalize)
+        } else {
+            val tokens = backend.tokenize(prefixedText, model.maxContextTokens + 1)
+            val truncated = tokens.size > model.maxContextTokens
+            val effectiveTokens = if (truncated) tokens.copyOf(model.maxContextTokens) else tokens
+            EmbeddedText(backend.embed(effectiveTokens, outputDim, normalize), effectiveTokens.size, truncated)
+        }
+        val vector = result.vector
         val durationMs = (System.nanoTime() - startedNs) / 1_000_000L
 
         MindlayerLog.i(
             TAG,
-            "Embedding complete: model=${model.id}, dim=${vector.size}, tokens=${tokens.size}, backend=${backend.activeBackend}, durationMs=$durationMs",
+            "Embedding complete: model=${model.id}, dim=${vector.size}, tokens=${result.tokenCount}, backend=${backend.activeBackend}, durationMs=$durationMs",
         )
         return EmbeddingOutput(
             vector = vector,
             dim = vector.size,
             modelId = model.id,
-            tokenCount = tokens.size,
-            // The tokenizer is contracted to clip at [maxContextTokens]
-            // (see [EmbeddingBackend.tokenize]). A token count *exactly equal*
-            // to the cap means the input fit precisely — no content was
-            // dropped, so `truncated` is false. Only counts strictly greater
-            // than the cap (which the backend is supposed to never return,
-            // but which we treat defensively) signal real truncation.
-            truncated = tokens.size > model.maxContextTokens,
+            tokenCount = result.tokenCount,
+            truncated = result.truncated,
             backend = backend.activeBackend,
             durationMs = durationMs,
         )

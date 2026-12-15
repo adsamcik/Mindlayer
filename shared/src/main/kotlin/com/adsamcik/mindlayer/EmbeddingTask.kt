@@ -2,7 +2,7 @@ package com.adsamcik.mindlayer
 
 /**
  * Embedding task type constants. Match the EmbeddingGemma instruction-tuning
- * task prefixes (see https://huggingface.co/google/embeddinggemma-300m#prompt-instructions).
+ * task prefixes (see https://gemma.ai/models/embeddinggemma/inference/#optimizing-embeddings-with-task-prompts).
  * Service uses these to prepend the appropriate task prefix at tokenization.
  *
  * Append-only Int constants per `docs/architecture/AIDL_STABILITY.md`. The full

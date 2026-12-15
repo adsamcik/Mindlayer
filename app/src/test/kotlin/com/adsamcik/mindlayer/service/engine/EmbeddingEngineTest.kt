@@ -1,5 +1,6 @@
 package com.adsamcik.mindlayer.service.engine
 
+import android.content.pm.ApplicationInfo
 import app.cash.turbine.test
 import com.adsamcik.mindlayer.EmbeddingTask
 import io.mockk.coEvery
@@ -37,6 +38,7 @@ class EmbeddingEngineTest {
     @Before
     fun setUp() {
         context = RuntimeEnvironment.getApplication()
+        context.applicationInfo.flags = context.applicationInfo.flags or ApplicationInfo.FLAG_DEBUGGABLE
         clean(context.filesDir)
         clean(context.cacheDir)
         ShadowLog.clear()

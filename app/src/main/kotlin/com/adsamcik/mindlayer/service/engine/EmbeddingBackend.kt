@@ -33,9 +33,17 @@ interface EmbeddingBackend {
         normalize: Boolean,
     ): FloatArray
 
+    suspend fun embedText(
+        text: String,
+        outputDim: Int?,
+        normalize: Boolean,
+    ): EmbeddedText = error("This backend requires pretokenized input")
+
     /** Tokenize text into IDs. Returns up to [maxTokens] tokens (truncate). */
     fun tokenize(text: String, maxTokens: Int): IntArray
 
     /** Release native resources. Idempotent. */
     suspend fun shutdown()
 }
+
+data class EmbeddedText(val vector: FloatArray, val tokenCount: Int, val truncated: Boolean)

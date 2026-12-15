@@ -4,6 +4,7 @@ import android.os.Parcelable
 import kotlinx.parcelize.Parcelize
 import java.util.Objects
 
+/** [tokenCount] is zero when the embedding runtime does not expose a count. */
 @Parcelize
 data class EmbeddingResult(
     val schemaVersion: Int = CURRENT_SCHEMA_VERSION,

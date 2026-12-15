@@ -7,6 +7,7 @@ import com.adsamcik.mindlayer.service.BuildConfig
 import com.adsamcik.mindlayer.service.logging.MindlayerLog
 import com.adsamcik.mindlayer.service.logging.safeLabel
 import com.adsamcik.mindlayer.service.modeldelivery.ModelDeliveryFileLock
+import com.adsamcik.mindlayer.service.modeldelivery.ModelDeliveryCatalog.EMBEDDINGS_FILENAME
 import com.adsamcik.mindlayer.service.modeldelivery.ModelFamily
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -21,19 +22,7 @@ import java.security.MessageDigest
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 
-/**
- * Discovers installed EmbeddingGemma LiteRT model pairs.
- *
- * Phase A intentionally ships no bundled embedding model. In normal installs
- * discovery therefore returns an empty list until Phase D adds the
- * `gemma_embed_model` Asset Pack containing `embedding-*.tflite`, a
- * `sentencepiece.model` tokenizer, and integrity metadata.
- *
- * Trust ranking mirrors [ModelRegistry]: verified on-demand delivery, `filesDir`,
- * external files, cache, then debug-only `/data/local/tmp` sideloads. A
- * candidate is accepted only when the `.tflite` model and sidecar tokenizer
- * are both present in the same directory.
- */
+/** Discovers the pinned Play bundle and supports legacy TFLite pairs in developer builds. */
 object EmbeddingModelRegistry {
 
     private const val TAG = "EmbeddingModelRegistry"
@@ -74,7 +63,7 @@ object EmbeddingModelRegistry {
             if (dir == null || !dir.isDirectory) return
             val dirCanonical = try { dir.canonicalFile } catch (_: Exception) { dir.absoluteFile }
             dir.listFiles()
-                ?.filter { it.isFile && it.name.endsWith(MODEL_EXTENSION) }
+                ?.filter { it.isFile && (it.name == EMBEDDINGS_FILENAME || it.name.endsWith(MODEL_EXTENSION)) }
                 ?.forEach { file ->
                     val info = candidateFromFile(
                         file = file,
@@ -129,7 +118,8 @@ object EmbeddingModelRegistry {
         MindlayerLog.i(TAG, "Discovered ${models.size} embedding model(s)")
         return models
             .sortedWith(
-                compareBy<Pair<Origin, EmbeddingModelInfo>> { it.first.ordinal }
+                compareBy<Pair<Origin, EmbeddingModelInfo>> { it.second.tokenizerPath != null }
+                    .thenBy { it.first.ordinal }
                     .thenByDescending { it.second.sizeBytes },
             )
             .map { it.second }
@@ -141,6 +131,7 @@ object EmbeddingModelRegistry {
         models.find { it.id == id }
 
     fun deriveDisplayName(filename: String): String {
+        if (filename == EMBEDDINGS_FILENAME) return "EmbeddingGemma 2 Text 270M"
         val stem = filename.removeSuffix(MODEL_EXTENSION)
         return stem.split("-").joinToString(" ") { token ->
             token.replaceFirstChar { ch ->
@@ -157,7 +148,8 @@ object EmbeddingModelRegistry {
         isDeliveredArtifact: Boolean,
         isReleaseBuild: Boolean,
     ): EmbeddingModelInfo? {
-        if (!SAFE_MODEL_NAME_PATTERN.matches(file.name)) {
+        val isBundle = file.name == EMBEDDINGS_FILENAME
+        if (!isBundle && (isReleaseBuild || !SAFE_MODEL_NAME_PATTERN.matches(file.name))) {
             MindlayerLog.w(TAG, "Skipping embedding model with unexpected name: ${file.name}")
             return null
         }
@@ -169,6 +161,10 @@ object EmbeddingModelRegistry {
         if (canonical == null || canonical.parentFile?.canonicalPath != dirCanonical.canonicalPath) {
             MindlayerLog.w(TAG, "Skipping embedding model outside scan dir (path traversal?): ${file.name}")
             return null
+        }
+        if (isBundle) {
+            val verification = verifyModelFile(file, manifest[file.name], true, isDeliveredArtifact, isReleaseBuild)
+            return if (verification.accepted) buildModelInfo(file, null, verification.sha256) else null
         }
         val tokenizer = findTokenizerFor(file) ?: run {
             MindlayerLog.w(TAG, "Skipping embedding model without tokenizer: ${file.name}")
@@ -220,12 +216,12 @@ object EmbeddingModelRegistry {
         }
     }
 
-    private fun buildModelInfo(file: File, tokenizer: File, sha256: String?): EmbeddingModelInfo =
+    private fun buildModelInfo(file: File, tokenizer: File?, sha256: String?): EmbeddingModelInfo =
         EmbeddingModelInfo(
             id = file.nameWithoutExtension,
             displayName = deriveDisplayName(file.name),
             modelPath = file.absolutePath,
-            tokenizerPath = tokenizer.absolutePath,
+            tokenizerPath = tokenizer?.absolutePath,
             sizeBytes = file.length(),
             nativeDim = 768,
             supportedDims = listOf(768, 512, 256, 128),
@@ -286,7 +282,8 @@ object EmbeddingModelRegistry {
                 for (element in models) {
                     val model = element as? JsonObject ?: continue
                     val filename = model.stringOrNull("filename")?.takeIf { filename ->
-                        filename.endsWith(MODEL_EXTENSION) ||
+                        filename == EMBEDDINGS_FILENAME ||
+                            filename.endsWith(MODEL_EXTENSION) ||
                             filename.endsWith(TOKENIZER_EXTENSION) ||
                             filename == DEFAULT_TOKENIZER_NAME
                     } ?: continue
@@ -318,8 +315,7 @@ object EmbeddingModelRegistry {
 
     private fun pinnedIntegrity(filename: String): IntegrityMetadata? {
         val sha = when (filename) {
-            "embedding-gemma-300m-v1.tflite" -> BuildConfig.EMBEDDING_MODEL_SHA256
-            "embedding-gemma-300m-v1.spm.model" -> BuildConfig.EMBEDDING_TOKENIZER_SHA256
+            EMBEDDINGS_FILENAME -> BuildConfig.EMBEDDING_MODEL_SHA256
             else -> ""
         }
         return sha.takeIf { SHA256_REGEX.matches(it) && it != "0".repeat(64) }

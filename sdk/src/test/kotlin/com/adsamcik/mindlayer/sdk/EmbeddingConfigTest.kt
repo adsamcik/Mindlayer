@@ -23,9 +23,10 @@ class EmbeddingConfigTest {
         }
     }
 
-    @Test fun `default model resolves to EmbeddingGemma300m`() {
-        assertSame(EmbeddingModel.EmbeddingGemma300m, EmbeddingModel.Default)
-        assertEquals("embedding-gemma-300m-v1", EmbeddingModel.Default.id)
+    @Test fun `model identifiers distinguish the two embedding generations`() {
+        assertSame(EmbeddingModel.EmbeddingGemma2Text270m, EmbeddingModel.Default)
+        assertEquals("embeddinggemma-2-text-270m", EmbeddingModel.Default.id)
+        assertEquals("embedding-gemma-300m-v1", EmbeddingModel.EmbeddingGemma300m.id)
     }
 
     @Test fun `EmbeddingConfig toString redacts text`() {

@@ -139,8 +139,10 @@ function Test-ProvenanceManifest {
     Assert-ArtifactPin $artifacts 'chat-gemma-4-e2b-runtime' $chat.modelFile $chat.sha256 2588147712
     Assert-ArtifactPin $artifacts 'chat-gemma-4-e2b-part1' $part1.fragmentFile $part1.fragmentSha256 ([long]$part1.fragmentByteSize)
     Assert-ArtifactPin $artifacts 'chat-gemma-4-e2b-part2' $part2.fragmentFile $part2.fragmentSha256 ([long]$part2.fragmentByteSize)
-    Assert-ArtifactPin $artifacts 'embedding-weights' $embedding.models[0].filename $embedding.models[0].sha256 195912440
-    Assert-ArtifactPin $artifacts 'embedding-tokenizer' $embedding.models[1].filename $embedding.models[1].sha256 4683319
+    if (@($embedding.models).Count -ne 1 -or $embedding.models[0].role -ne 'weights') {
+        throw 'The embedding pack must pin one self-contained model.'
+    }
+    Assert-ArtifactPin $artifacts 'embedding-weights' $embedding.models[0].filename $embedding.models[0].sha256 ([long]$embedding.models[0].sizeBytes)
     Assert-ArtifactPin $artifacts 'ocr-detection' $ocr.models[0].filename $ocr.models[0].sha256 4765560
     Assert-ArtifactPin $artifacts 'ocr-recognition' $ocr.models[1].filename $ocr.models[1].sha256 16528048
     Assert-ArtifactPin $artifacts 'ocr-orientation' $ocr.models[2].filename $ocr.models[2].sha256 994632
@@ -156,8 +158,8 @@ function Test-ProvenanceManifest {
 $result = Test-ProvenanceManifest -Path $ManifestPath -Complete:$RequireComplete
 
 if ($SelfTest) {
-    if ($result.artifactCount -ne 9) {
-        throw "Self-test expected 9 artifacts but found $($result.artifactCount)."
+    if ($result.artifactCount -ne 8) {
+        throw "Self-test expected 8 artifacts but found $($result.artifactCount)."
     }
     $strictRejected = $false
     try {

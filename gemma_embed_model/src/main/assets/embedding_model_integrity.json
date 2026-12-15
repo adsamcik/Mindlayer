@@ -1,16 +1,12 @@
 {
   "schema": 1,
-  "version": "0.0.0",
+  "version": "1.0.0-alpha.11",
   "models": [
     {
-      "filename": "embedding-gemma-300m-v1.tflite",
-      "sha256": "d39b0bb3346bfb4f884f3bbce3196b261895aeece7e7ac02ffb44ed6e0f39381",
-      "role": "weights"
-    },
-    {
-      "filename": "embedding-gemma-300m-v1.spm.model",
-      "sha256": "d6daa52d93d7aad10e8388bd526c4e501d914b47177398d1d9621f1fe48438c7",
-      "role": "tokenizer"
+      "filename": "embeddinggemma-2-text-270m.litertlm",
+      "sha256": "2d079ee2f6f066b1f368e8d7c819f55214eaef1d0513b312321901f30ab286fb",
+      "role": "weights",
+      "sizeBytes": 164626432
     }
   ]
 }

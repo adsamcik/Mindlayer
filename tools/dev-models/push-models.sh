@@ -29,8 +29,7 @@ GEMMA_FILE='gemma-4-E2B-it.litertlm'
 GEMMA_MANIFEST='gemma_model/src/main/assets/model_integrity.json'
 
 EMBEDDING_FILES=(
-  'embedding-gemma-300m-v1.tflite'
-  'embedding-gemma-300m-v1.spm.model'
+  'embeddinggemma-2-text-270m.litertlm'
 )
 EMBEDDING_MANIFEST='gemma_embed_model/src/main/assets/embedding_model_integrity.json'
 
@@ -59,7 +58,7 @@ Usage: push-models.sh [--gemma] [--embeddings] [--paddleocr] [--all]
                       [--prefer-legacy-tmp] [--force]
 
   --gemma              Push the chat model (Gemma 4 E2B .litertlm).
-  --embeddings         Push EmbeddingGemma weights + tokenizer.
+  --embeddings         Push the EmbeddingGemma 2 container.
   --paddleocr          Push the four PaddleOCR PP-OCRv5 mobile files.
   --all                Equivalent to --gemma --embeddings --paddleocr.
   --cache <dir>        Local cache directory (default: $MINDLAYER_MODEL_CACHE,

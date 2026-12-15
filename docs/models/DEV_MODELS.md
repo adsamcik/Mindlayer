@@ -138,7 +138,7 @@ push script targets the same directory:
 | Registry | Filename pattern | Canonical filenames |
 |---|---|---|
 | `ModelRegistry` (chat) | `^[A-Za-z0-9_.-]+\.litertlm$` | `gemma-4-E2B-it.litertlm` |
-| `EmbeddingModelRegistry` | `^embedding-[A-Za-z0-9_.-]+\.tflite$` + matching `.spm.model` | `embedding-gemma-300m-v1.tflite`, `embedding-gemma-300m-v1.spm.model` |
+| `EmbeddingModelRegistry` | Pinned LiteRT-LM embedding container | `embeddinggemma-2-text-270m.litertlm` |
 | `PaddleOcrModelRegistry` | exact 4-file set | `paddleocr-ppocrv5-mobile-{det,rec,cls}.tflite`, `paddleocr-ppocrv5-mobile-dict.txt` |
 
 The sideload path is gated by `BuildConfig.DEBUG`. On release `user`
@@ -184,14 +184,13 @@ your cache directory.
 - The [model ledger](model-artifact-provenance.json) pins the exact LiteRT
   Community `.litertlm` export. Check its SHA-256 before using it.
 
-### EmbeddingGemma 300M (embeddings)
+### EmbeddingGemma 2 Text 270M
 
-- Filenames: `embedding-gemma-300m-v1.tflite` (weights) **and**
-  `embedding-gemma-300m-v1.spm.model` (SentencePiece tokenizer).
-- The [model ledger](model-artifact-provenance.json) pins the LiteRT
-  Community 2,048-token TFLite export and its matching `sentencepiece.model`.
-- Both files are required and must sit in the same directory — the
-  registry rejects a half-set.
+- Download the [pinned LiteRT-LM container](https://huggingface.co/litert-community/embeddinggemma-2-text-270m-litert-lm/resolve/9be6e8b90982095dc05c2bd162e4b954ee4dbac7/embeddinggemma-2-text-270m.litertlm) as `embeddinggemma-2-text-270m.litertlm`.
+- Check the SHA-256 against the [ledger](model-artifact-provenance.json).
+  The container includes the tokenizer.
+- For legacy engine debugging, a debuggable build can still load a separately
+  sideloaded `embedding-*.tflite` and matching `.spm.model` pair.
 
 ### PaddleOCR PP-OCRv5 mobile (OCR)
 
@@ -213,8 +212,7 @@ standardized (gitignored) `.models` directory at the repo root:
 ```
 <repo-root>\.models\        # or wherever $env:MINDLAYER_MODEL_CACHE points
   gemma-4-E2B-it.litertlm
-  embedding-gemma-300m-v1.tflite
-  embedding-gemma-300m-v1.spm.model
+  embeddinggemma-2-text-270m.litertlm
   paddleocr-ppocrv5-mobile-det.tflite
   paddleocr-ppocrv5-mobile-rec.tflite
   paddleocr-ppocrv5-mobile-cls.tflite
@@ -269,7 +267,7 @@ export MINDLAYER_MODEL_CACHE=/data/mindlayer-models
 | PowerShell | bash | Effect |
 |---|---|---|
 | `-Gemma` | `--gemma` | push chat model |
-| `-Embeddings` | `--embeddings` | push embedding weights + tokenizer |
+| `-Embeddings` | `--embeddings` | push the EmbeddingGemma 2 container |
 | `-Paddleocr` | `--paddleocr` | push the 4 OCR files |
 | `-All` | `--all` | all three groups |
 | `-Cache <path>` | `--cache <path>` | override `$MINDLAYER_MODEL_CACHE` / the `.models` default |

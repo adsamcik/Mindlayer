@@ -828,7 +828,9 @@ class DashboardViewModel @JvmOverloads constructor(
                     appendLine("Dim:       ${resultA.dim}")
                     appendLine("Backend:   $backend")
                     appendLine("Latency:   ${resultA.durationMs}ms (A) / ${resultB.durationMs}ms (B)")
-                    appendLine("Tokens:    ${resultA.tokenCount} (A) / ${resultB.tokenCount} (B)")
+                    if (resultA.tokenCount > 0 && resultB.tokenCount > 0) {
+                        appendLine("Tokens:    ${resultA.tokenCount} (A) / ${resultB.tokenCount} (B)")
+                    }
                     appendLine("\u2016A\u2016\u2082:     " + "%.4f".format(normA) + "  (expect \u2248 1.0)")
                     append("cos(A,B):  " + "%.4f".format(cosine) + "  (expect < 0.99)")
                 }

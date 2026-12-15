@@ -3,8 +3,8 @@
   "portfolioId": "mindlayer-production-baseline",
   "releaseReady": false,
   "releaseBlockers": [
-    "Recover the publisher's converter versions, export commands, and calibration evidence for the exact Gemma 4 and EmbeddingGemma exports.",
-    "Verify the prepared model license files in the exact Play bundle and approve the EmbeddingGemma tester agreement before collecting acceptance and granting track access."
+    "Obtain publisher export records tied to the exact Gemma 4 and EmbeddingGemma 2 SHA-256 values, including upstream checkpoint revision and hash, build tool revisions, export commands, quantization parameters and calibration inputs or confirmation that no separate calibration was run.",
+    "Verify the Apache license and model notices in the exact upload-signed Play bundle and qualify the updated runtime with its models."
   ],
   "latestPaddleOcrConversion": {
     "run": "https://github.com/adsamcik/Mindlayer/actions/runs/49600936665",
@@ -16,11 +16,11 @@
   "runtimes": [
     {
       "id": "litert-lm",
-      "version": "0.17.1"
+      "version": "0.20.1"
     },
     {
       "id": "litert",
-      "version": "2.2.0"
+      "version": "2.4.1"
     }
   ],
   "artifacts": [
@@ -39,9 +39,9 @@
       },
       "conversion": {
         "status": "unverified",
-        "toolchain": null,
+        "toolchain": "All ten TensorFlow Lite sections report TensorFlow 2.22.0, converter API 2, and TF_SAVED_MODEL in their embedded conversion metadata. The upstream exporter, quantizer and container builder revisions remain unknown.",
         "command": null,
-        "quantization": "Publisher documents mixed 2-, 4- and 8-bit weights for the 2583 MB Gemma 4 mobile export.",
+        "quantization": "Publisher documents mixed 2-, 4- and 8-bit weights for the 2583 MB Gemma 4 mobile export. Nine sections report QUANTIZATION_AWARE_TRAINING; the audio adapter reports no optimization modes.",
         "calibration": null
       },
       "license": {
@@ -51,6 +51,20 @@
       },
       "embeddedMetadata": {
         "containerVersion": "1.5.0",
+        "containerBuild": {
+          "author": "The ODML Authors",
+          "uuid": "2fa073f5-2d5e-44ff-8bb9-64d926dc40e2",
+          "creationTimestamp": "2026-04-28T22:06:55.560103+00:00"
+        },
+        "tfliteConversionMetadata": {
+          "tensorflowVersion": "2.22.0",
+          "converterApiVersion": 2,
+          "inputModelType": "TF_SAVED_MODEL",
+          "quantizationAwareTrainingSections": 9,
+          "inspectedSections": 10,
+          "prefillDecodeModelHash": "26dfdd73759c03fd",
+          "prefillDecodeMetadataSha256": "6a03ca5d7706f4e6ad90dbf2c4d720c48af72950c5805b03bf173946ca6a772d"
+        },
         "llmMetadataSha256": "00603838ac80fadd374ff3d7b6108cfa765bf1a76adfb9df95b3387d0d7e386f",
         "tokenizer": {
           "format": "SentencePiece",
@@ -127,57 +141,70 @@
       "id": "embedding-weights",
       "family": "embedding",
       "deliveryRole": "play-asset",
-      "filename": "embedding-gemma-300m-v1.tflite",
-      "byteSize": 195912440,
-      "sha256": "d39b0bb3346bfb4f884f3bbce3196b261895aeece7e7ac02ffb44ed6e0f39381",
-      "runtime": "litert",
+      "filename": "embeddinggemma-2-text-270m.litertlm",
+      "byteSize": 164626432,
+      "sha256": "2d079ee2f6f066b1f368e8d7c819f55214eaef1d0513b312321901f30ab286fb",
+      "runtime": "litert-lm",
       "source": {
         "status": "verified",
-        "uri": "https://huggingface.co/litert-community/embeddinggemma-300m/blob/459f1d37fec9635eb1730ebdbc219bfc3226c8e7/embeddinggemma-300M_seq2048_mixed-precision.tflite",
-        "revision": "459f1d37fec9635eb1730ebdbc219bfc3226c8e7"
+        "uri": "https://huggingface.co/litert-community/embeddinggemma-2-text-270m-litert-lm/blob/9be6e8b90982095dc05c2bd162e4b954ee4dbac7/embeddinggemma-2-text-270m.litertlm",
+        "revision": "9be6e8b90982095dc05c2bd162e4b954ee4dbac7"
       },
       "conversion": {
         "status": "unverified",
-        "toolchain": null,
+        "toolchain": "Both TFLite sections record TensorFlow 2.22.0, converter API 2, and TF_SAVED_MODEL. Upstream exporter, quantizer and packager revisions remain unknown.",
         "command": null,
-        "quantization": "Publisher's e4_a8_f4_p4 per-channel weights, int4 embeddings, feedforward and projections, int8 attention.",
+        "quantization": "The publisher specifies per-channel int4 for text encoding and embeddings. Both TFLite sections record QUANTIZATION_AWARE_TRAINING.",
         "calibration": null
       },
       "license": {
-        "status": "unverified",
-        "spdx": "LicenseRef-Gemma-Terms-of-Use",
-        "redistributionEvidence": "https://gemma.ai/resources/terms/#31-distribution-and-redistribution"
+        "status": "verified",
+        "spdx": "Apache-2.0",
+        "redistributionEvidence": "https://gemma.ai/resources/apache-2/"
+      },
+      "embeddedMetadata": {
+        "containerVersion": "1.7.0",
+        "containerBuild": {
+          "author": "The ODML Authors",
+          "uuid": "a9b53e53-46c2-4bf3-a5b1-aa5043bdc029",
+          "creationTimestamp": "2026-09-30T18:56:28.714497+00:00"
+        },
+        "tokenizer": {
+          "format": "SentencePiece BPE",
+          "offset": 32768,
+          "byteSize": 4689013,
+          "sha256": "e594c8a90eb08d8bda498ff4747977dc827ae0c3c56b5c0d41a605a22d02ef03"
+        },
+        "embeddingMetadataSha256": "2428dbabd02c154f9629cf63e187e7ea422d7b3122b8589894f070baebba80a0",
+        "tfliteConversionMetadata": {
+          "tensorflowVersion": "2.22.0",
+          "converterApiVersion": 2,
+          "inputModelType": "TF_SAVED_MODEL",
+          "optimizationModes": [
+            "QUANTIZATION_AWARE_TRAINING"
+          ],
+          "embedderModelHash": "f95273342763748d",
+          "textEncoderModelHash": "04ec11454a7f94e8",
+          "textEncoderMetadataSha256": "69949c4035b905e741ea3c1c72422a55d8737126f7b90a713ee560fcf8c0da64"
+        }
       },
       "knownRuntimeContract": {
         "nativeDimensions": 768,
-        "supportedOutputDimensions": [768, 512, 256, 128],
+        "supportedOutputDimensions": [
+          768,
+          512,
+          256,
+          128
+        ],
+        "exportedTextSignatures": [
+          128,
+          256,
+          512,
+          1024,
+          2048,
+          8192
+        ],
         "maximumInputTokens": 2048
-      }
-    },
-    {
-      "id": "embedding-tokenizer",
-      "family": "embedding",
-      "deliveryRole": "play-asset",
-      "filename": "embedding-gemma-300m-v1.spm.model",
-      "byteSize": 4683319,
-      "sha256": "d6daa52d93d7aad10e8388bd526c4e501d914b47177398d1d9621f1fe48438c7",
-      "runtime": "litert",
-      "source": {
-        "status": "verified",
-        "uri": "https://huggingface.co/litert-community/embeddinggemma-300m/blob/459f1d37fec9635eb1730ebdbc219bfc3226c8e7/sentencepiece.model",
-        "revision": "459f1d37fec9635eb1730ebdbc219bfc3226c8e7"
-      },
-      "conversion": {
-        "status": "verified",
-        "toolchain": ["Byte-preserving file copy"],
-        "command": "Copy publisher's sentencepiece.model as embedding-gemma-300m-v1.spm.model.",
-        "quantization": "No quantization of the tokenizer.",
-        "calibration": "No calibration in the tokenizer copy."
-      },
-      "license": {
-        "status": "unverified",
-        "spdx": "LicenseRef-Gemma-Terms-of-Use",
-        "redistributionEvidence": "https://gemma.ai/resources/terms/#31-distribution-and-redistribution"
       }
     },
     {

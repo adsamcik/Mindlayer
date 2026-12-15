@@ -172,8 +172,6 @@ fun mindlayerSha256Hex(target: File): String {
 // matching docs/models/DEV_MODELS.md). Kept in sync with each module + push-models.*.
 val mindlayerCanonicalModelFiles = listOf(
     "gemma-4-E2B-it.litertlm",
-    "embedding-gemma-300m-v1.tflite",
-    "embedding-gemma-300m-v1.spm.model",
     "paddleocr-ppocrv5-mobile-det.tflite",
     "paddleocr-ppocrv5-mobile-rec.tflite",
     "paddleocr-ppocrv5-mobile-cls.tflite",

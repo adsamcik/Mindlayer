@@ -24,11 +24,12 @@ data class EmbeddingConfig(
 
 enum class EmbeddingModel(val id: String) {
     EmbeddingGemma300m("embedding-gemma-300m-v1"),
+    EmbeddingGemma2Text270m("embeddinggemma-2-text-270m"),
     ;
 
     companion object {
-        /** Default per the spike synthesis. */
-        @JvmStatic val Default: EmbeddingModel = EmbeddingGemma300m
+        /** Default for the matching service release. Leave modelId unset to use a connected service's default. */
+        @JvmStatic val Default: EmbeddingModel = EmbeddingGemma2Text270m
     }
 }
 

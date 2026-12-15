@@ -172,14 +172,13 @@ to reconstruct after download.
     '-Pmindlayer.bundlePaddleocr=true'
 ```
 
-The cache must contain these seven files (the orientation classifier is the
+The cache must contain these six files (the orientation classifier is the
 only one the OCR engine can run without, but the release guard still expects
 it):
 
 ```
 gemma-4-E2B-it.litertlm
-embedding-gemma-300m-v1.tflite
-embedding-gemma-300m-v1.spm.model
+embeddinggemma-2-text-270m.litertlm
 paddleocr-ppocrv5-mobile-det.tflite
 paddleocr-ppocrv5-mobile-rec.tflite
 paddleocr-ppocrv5-mobile-cls.tflite
@@ -213,9 +212,9 @@ This is the file you upload to Play. It is:
 > Debug builds keep advisory model-hash behavior and the sideload path for local
 > development.
 >
-> If you replace model bytes under the same filename, use the shared run
-> configuration or the command above to recompute the digest. The build
-> replaces staged assets even when the old and new files have the same length.
+> The build compares EmbeddingGemma 2 with the fixed publisher digest in
+> `embedding_model_integrity.json`. To change that artifact, update the
+> provenance ledger and qualify the new container before updating the pin.
 
 #### Pre-release model artefact storage and SHA variables
 
@@ -223,14 +222,13 @@ Model binaries are stored outside git because they are large release artefacts,
 not source files. Before a **local** release build, retrieve the vetted artefacts
 from the project's private model artefact store and drop them flat into
 `<repo-root>\.models` by default, or the directory selected through
-`MINDLAYER_MODEL_CACHE` / `-Pmindlayer.modelCache`; the build derives every
-SHA-256 from those exact bytes, so there is nothing to compute by hand.
+`MINDLAYER_MODEL_CACHE` / `-Pmindlayer.modelCache`. The build hashes those
+files and verifies EmbeddingGemma 2 against its checked-in source pin.
 
 For PaddleOCR refreshes, the manual `build-paddleocr-models.yml` workflow emits
 an `expected_shas.txt` artifact whose values should match the hashes derived by
 the release build. SHA override properties remain available for controlled
-local reproduction, but the normal release path derives every pin from the
-vetted bytes in the selected model cache.
+local reproduction for Gemma 4 and PaddleOCR.
 
 
 ### 2.4 (Optional) Build a signed universal APK for side-loading
@@ -272,7 +270,8 @@ Confirm `jarsigner` reports `jar verified` and compare the certificate SHA-256
 to the **upload key certificate** in Play Console. The base manifest should
 identify `com.adsamcik.mindlayer` and the intended version. For
 `1.0.0-alpha.11`, the expected `versionCode` is `10000011`. Gradle checks the
-four stable asset-pack names and four model license files in the base module.
+four stable asset-pack names, the exact embedding pack contents, and the
+Apache license and model notice in the base module.
 Keep the AAB hash with the validation results. See
 [Android app signing](https://developer.android.com/studio/publish/app-signing).
 
@@ -294,14 +293,16 @@ model-bearing AAB via any Play track.
 
 1. After bundle and model verification, upload the AAB to Mindlayer's
    **Internal testing** track and use the matching `CHANGELOG.md` entry.
-   Provide the license materials and collect acceptance using the
-   [internal tester agreement](PLAY_INTERNAL_TESTER_TERMS.md) before granting
-   access or making the candidate available to existing testers.
+   Add invited Play accounts, share the opt-in link, and identify a feedback
+   contact in the invitation. The current model notices and Apache 2.0 text
+   are included in the bundle. [Play internal testing](https://support.google.com/googleplay/android-developer/answer/9845334)
 2. On an eligible Android device with at least 8,000,000,000 bytes of
    kernel-reported RAM, install Mindlayer from Play and download the on-demand
    packs from its Models screen. Verify interrupted download recovery and
    verified model reuse on upgrade. Record the service version and Play app
    signing certificate with the run.
+   Verify that an upgrade from a previous embedding-model install uses
+   EmbeddingGemma 2 and reports `embeddinggemma-2-text-270m` to clients.
 3. Use the production Starlit Coffee 1.7.0 build with the Play-installed
    Mindlayer. Approve access in the consent flow, scan a coffee label through
    editable review, then revoke access and confirm bundled OCR and manual

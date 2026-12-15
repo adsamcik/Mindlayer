@@ -30,6 +30,7 @@ class EmbeddingModelRegistryTest {
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
+        context.applicationInfo.flags = context.applicationInfo.flags or ApplicationInfo.FLAG_DEBUGGABLE
         clean(context.filesDir)
         clean(context.cacheDir)
     }
@@ -43,6 +44,22 @@ class EmbeddingModelRegistryTest {
     fun `discoverModels requires model tokenizer pair`() {
         File(context.filesDir, "embedding-missing-tokenizer.tflite").writeText("model")
 
+        assertTrue(EmbeddingModelRegistry.discoverModels(context, requireIntegrity = false).isEmpty())
+    }
+
+    @Test
+    fun `embedding container cannot appear as a chat model or bypass its release pin`() {
+        val filename = com.adsamcik.mindlayer.service.modeldelivery.ModelDeliveryCatalog.EMBEDDINGS_FILENAME
+        File(context.filesDir, filename).writeText("untrusted container")
+        assertTrue(ModelRegistry.discoverModels(context, requireIntegrity = false).isEmpty())
+        assertTrue(EmbeddingModelRegistry.discoverModels(context, requireIntegrity = false).isEmpty())
+    }
+
+    @Test
+    fun `production ignores a previously installed legacy embedding pair`() {
+        context.applicationInfo.flags = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE.inv()
+        File(context.filesDir, "embedding-gemma-300m-v1.tflite").writeText("old weights")
+        File(context.filesDir, "embedding-gemma-300m-v1.spm.model").writeText("old tokenizer")
         assertTrue(EmbeddingModelRegistry.discoverModels(context, requireIntegrity = false).isEmpty())
     }
 

@@ -1,14 +1,14 @@
 # Mindlayer Roadmap
 
-Last updated: 2026-10-15. This describes the current source and separates
+Last updated 2026-12-15. This describes the current source and separates
 remaining release qualification from optional work. Historical phase plans
 and old validation totals are not current release evidence.
 
 ## Implemented
 
-- Chat and multimodal inference use LiteRT-LM 0.17.1; EmbeddingGemma and
-  PaddleOCR use base LiteRT 2.2.0. Native packaging guards check ABI,
-  namespace and library collisions.
+- Chat, multimodal inference and EmbeddingGemma 2 use LiteRT-LM 0.20.1.
+  PaddleOCR uses LiteRT 2.4.1, the base AAR declared by that LiteRT-LM release.
+  Native packaging guards check ABIs, namespaces and library collisions.
 - The canonical SDK exposes streaming `infer`, `ocr`, multi-frame `ocrSession`,
   `embed`, and owned sessions. See [SDK migration](../sdk/SDK_V1_MIGRATION.md).
   Manual tool-result submission, explicit deferred embeddings, embedding/OCR
@@ -43,11 +43,10 @@ summary alone does not prove native model inference or Play delivery.
 
 ### Current native runtime
 
-The recorded August CPU coexistence run used LiteRT-LM 0.16.1. It does not
-qualify the current 0.17.1 runtime. Perform a focused ARM64 smoke of the enabled
-native inference paths and changed lifecycle behavior, retaining requested and
-observed backend identity. Missing GPU/NPU evidence remains explicit; broad
-multi-device benchmark matrices are optional for this personal project.
+The August CPU coexistence run covered LiteRT-LM 0.16.1. The current pair
+requires focused ARM64 checks of the enabled native inference paths and
+changed lifecycle behavior, with the requested and observed backend recorded.
+Physical GPU and NPU checks remain open.
 
 See [runtime coexistence](../architecture/LITERT_COEXISTENCE.md). The archived
 OCR report also includes successful error-handling and skipped-LLM scenarios;

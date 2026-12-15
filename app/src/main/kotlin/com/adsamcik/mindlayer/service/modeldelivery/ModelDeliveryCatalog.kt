@@ -31,6 +31,7 @@ data class ModelFamilySpec(
 )
 
 object ModelDeliveryCatalog {
+    const val EMBEDDINGS_FILENAME = "embeddinggemma-2-text-270m.litertlm"
     const val CHAT_FREE_SPACE_BYTES = 6_000_000_000L
     const val EMBEDDINGS_FREE_SPACE_BYTES = 1_000_000_000L
     const val OCR_FREE_SPACE_BYTES = 250_000_000L
@@ -61,10 +62,7 @@ object ModelDeliveryCatalog {
             packNames = listOf("gemma_embed_model"),
             outputFileName = null,
             minimumFreeBytes = EMBEDDINGS_FREE_SPACE_BYTES,
-            files = listOf(
-                ModelArtifact("embedding-gemma-300m-v1.tflite"),
-                ModelArtifact("embedding-gemma-300m-v1.spm.model"),
-            ),
+            files = listOf(ModelArtifact(EMBEDDINGS_FILENAME)),
         ),
         ModelFamily.OCR to ModelFamilySpec(
             family = ModelFamily.OCR,

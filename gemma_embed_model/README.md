@@ -1,8 +1,7 @@
-# `:gemma_embed_model` — EmbeddingGemma-300M on-demand pack
+# `:gemma_embed_model` — EmbeddingGemma 2 on-demand pack
 
-Standard Play Asset Delivery on-demand pack carrying EmbeddingGemma `.tflite`
-weights plus the SentencePiece tokenizer. The service-side embedding engine
-loads both at first use.
+Standard Play Asset Delivery pack for the EmbeddingGemma 2 Text 270M
+container and its embedded tokenizer.
 
 ## Why the name is `gemma_embed_model` and not `embeddinggemma_model`
 
@@ -35,15 +34,13 @@ directory name exactly, not do a substring `contains` on the full path.
 
 ## What ships here
 
-- `src/main/assets/embedding-gemma-300m-v1.tflite` — EmbeddingGemma weights (**not committed**)
-- `src/main/assets/embedding-gemma-300m-v1.spm.model` — SentencePiece tokenizer (**not committed**)
-- `src/main/assets/embedding_model_integrity.json` — SHA-256 manifest produced
-  by the `generateEmbeddingModelIntegrityManifest` task; the service uses it
-  to verify both files at load time.
+- `src/main/assets/embeddinggemma-2-text-270m.litertlm` — publisher model container,
+  staged from the model cache.
+- `src/main/assets/embedding_model_integrity.json` — committed SHA-256 pin,
+  checked before bundling and again before loading the model.
 
-The two model files are **deliberately not committed** (see `/.gitignore`).
-They are delivered via Play Asset Delivery on demand or sideloaded
-with `tools/dev-models/push-models.ps1`.
+See the [publisher and cache instructions](../docs/models/DEV_MODELS.md#embeddinggemma-2-text-270m)
+for local setup.
 
 ## Why the empty `assets/.gitkeep`
 

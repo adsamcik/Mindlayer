@@ -10,19 +10,19 @@ import org.junit.Test
 class OnDemandAssetPackStructureTest {
 
     @Test
-    fun `litert namespace workaround remains narrowly fail closed`() {
+    fun `litert namespace verification requires distinct packages`() {
         val root = repoRoot()
         // Keep the multiline wiring assertion independent of checkout line endings.
         val appBuild = root.resolve("app/build.gradle.kts").readText().replace("\r\n", "\n")
         val gradleProperties = root.resolve("gradle.properties").readText()
         val versions = root.resolve("gradle/libs.versions.toml").readText()
 
-        assertTrue(versions.contains("litertlm = \"0.17.1\""))
-        assertTrue(versions.contains("litert = \"2.2.0\""))
-        assertTrue(gradleProperties.contains("android.uniquePackageNames=false"))
+        assertTrue(versions.contains("litertlm = \"0.20.1\""))
+        assertTrue(versions.contains("litert = \"2.4.1\""))
+        assertFalse(gradleProperties.contains("android.uniquePackageNames=false"))
         assertTrue(appBuild.contains("validateAndroidAarNamespaces"))
-        assertTrue(appBuild.contains("manifestsAreIdentical"))
-        assertTrue(appBuild.contains("expectedLiteRtAars"))
+        assertTrue(appBuild.contains("com.google.ai.edge.litert.impl"))
+        assertTrue(appBuild.contains("Duplicate Android AAR namespaces"))
         assertTrue(
             appBuild.contains(
                 """validateNoLiteRtNativeLibCollision,

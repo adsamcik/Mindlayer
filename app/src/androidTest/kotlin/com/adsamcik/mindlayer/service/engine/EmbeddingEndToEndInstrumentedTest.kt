@@ -9,6 +9,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.adsamcik.mindlayer.EmbeddingRequest
 import com.adsamcik.mindlayer.IMindlayerService
+import com.adsamcik.mindlayer.service.modeldelivery.ModelDeliveryCatalog.EMBEDDINGS_FILENAME
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeout
@@ -35,12 +36,11 @@ import kotlin.math.sqrt
  * public SDK, because the SDK hardcodes the release package name
  * `com.adsamcik.mindlayer` and we're targeting the
  * `com.adsamcik.mindlayer.debug` variant on the emulator. The
- * test still exercises the full path: real EmbeddingGemma tflite +
- * SentencePiece tokenizer load on disk, then `embed()` round-trip
- * through AIDL into LiteRtEmbeddingBackend.
+ * test exercises the signed-in-process Binder path using the published
+ * EmbeddingGemma 2 container and its native tokenizer.
  *
- * Gated on the presence of `embedding-gemma-300m-v1.tflite` +
- * `embedding-gemma-300m-v1.spm.model` in `getExternalFilesDir(null)`.
+ * Gated on the presence of the pinned EmbeddingGemma 2 container in
+ * `getExternalFilesDir(null)`.
  * When absent (clean CI emulator without provisioned assets), the test
  * `assumeTrue`-skips so the lane stays green — same gating pattern as
  * [EngineCoexistenceInstrumentedTest.paddleocr_production_backend_loads_real_ai_pack_assets].
@@ -61,14 +61,10 @@ class EmbeddingEndToEndInstrumentedTest {
         ctx = ApplicationProvider.getApplicationContext()
         assumeInferenceRamFloor(ctx)
         val ext = ctx.getExternalFilesDir(null)
-        val weights = File(ext, "embedding-gemma-300m-v1.tflite")
-        val tokenizer = File(ext, "embedding-gemma-300m-v1.spm.model")
+        val weights = File(ext, EMBEDDINGS_FILENAME)
         assumeTrue(
-            "EmbeddingGemma weights + tokenizer must be present in externalFilesDir. " +
-                "Sideload via adb push to /storage/emulated/0/Android/data/" +
-                "${ctx.packageName}/files/. Got weights.exists=${weights.exists()} " +
-                "tokenizer.exists=${tokenizer.exists()}.",
-            weights.exists() && tokenizer.exists(),
+            "Sideload $EMBEDDINGS_FILENAME in ${ctx.packageName}'s external files directory.",
+            weights.isFile,
         )
         binder = bindServiceBlocking(timeoutMs = 30_000L)
         assertNotNull("bindService must succeed for in-process test", binder)
@@ -91,10 +87,9 @@ class EmbeddingEndToEndInstrumentedTest {
         }
         assertNotNull("EmbeddingResult must not be null", result)
         val v = result.vector
-        assertTrue(
-            "Vector dimension should be > 0 (EmbeddingGemma typically 768). Got ${v.size}.",
-            v.size > 0,
-        )
+        assertEquals(768, v.size)
+        assertEquals("embeddinggemma-2-text-270m", result.modelId)
+        assertEquals(0, result.tokenCount)
         // Default is RETRIEVAL_DOCUMENT + normalize=true → L2 norm ≈ 1.0
         val norm = sqrt(v.fold(0.0) { acc, x -> acc + x * x }).toFloat()
         assertEquals(
@@ -112,12 +107,13 @@ class EmbeddingEndToEndInstrumentedTest {
     fun embed_produces_distinguishable_vectors_for_different_inputs() = runBlocking {
         val svc = binder!!
         val a = withTimeout(120_000L) {
-            svc.embed(EmbeddingRequest(text = "The cat sits on the mat.", tag = "a"))
+            svc.embed(EmbeddingRequest(text = "The cat sits on the mat.", tag = "a", outputDim = 128))
         }
         val b = withTimeout(120_000L) {
-            svc.embed(EmbeddingRequest(text = "Quantum mechanics describes particles.", tag = "b"))
+            svc.embed(EmbeddingRequest(text = "Quantum mechanics describes particles.", tag = "b", outputDim = 128))
         }
-        assertEquals("Both vectors should have the same dimension.", a.vector.size, b.vector.size)
+        assertEquals(128, a.vector.size)
+        assertEquals(128, b.vector.size)
         var cosine = 0.0
         for (i in a.vector.indices) cosine += a.vector[i].toDouble() * b.vector[i].toDouble()
         assertNotEquals(

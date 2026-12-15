@@ -1,11 +1,10 @@
 # Mindlayer models for Play internal testing
 
-This evidence is for the model cache and runtime pair in Mindlayer
-`1.0.0-alpha.11` at `7428aae` (`LiteRT-LM 0.17.1`, `LiteRT 2.2.0`). The
-[ledger](model-artifact-provenance.json) records the exact files and hashes.
-All seven cache files and both staged Gemma fragments matched their recorded
-lengths and hashes. The locally test-signed bundle also matched the eight
-distributed files across its four on-demand packs.
+The [ledger](model-artifact-provenance.json) records the exact models for
+Mindlayer `1.0.0-alpha.11` with LiteRT-LM `0.20.1` and LiteRT `2.4.1`.
+The earlier test-signed bundle at `7428aae` used LiteRT-LM `0.17.1`,
+LiteRT `2.2.0` and EmbeddingGemma 300M. Its packaging and OCR checks describe
+that earlier build.
 
 ## Gemma 4 E2B
 
@@ -22,19 +21,59 @@ The tokenizer and decoder signature evidence came from the local binary.
 The cache tensor's length of 32,003 is an exported tensor dimension. Runtime
 context limits and on-device behavior still need their own evidence.
 
-The publisher describes mixed 2-, 4- and 8-bit weights for the mobile build.
-The exact producer versions, export command, and calibration record for this
-file are still missing. Google's export guide gives a general procedure.
-[Model card](https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm) · [Export guide](https://developers.google.com/edge/litert-lm/models/gemma-4)
+The container header records author `The ODML Authors`, UUID
+`2fa073f5-2d5e-44ff-8bb9-64d926dc40e2` and creation time
+`2026-04-28T22:06:55.560103+00:00`. The LiteRT-LM builder uses these fields
+for container metadata. [Header schema](https://github.com/google-ai-edge/LiteRT-LM/blob/main/schema/core/litertlm_header_schema.fbs) · [Builder source](https://github.com/google-ai-edge/LiteRT-LM/blob/main/python/litert_lm_builder/litertlm_builder.py)
 
-## EmbeddingGemma
+All ten TensorFlow Lite sections embed TensorFlow `2.22.0`, converter API
+version `2` and source format `TF_SAVED_MODEL`. Nine sections record
+`QUANTIZATION_AWARE_TRAINING`, and the audio adapter records no optimization
+modes. The publisher describes the mobile build as mixed 2-, 4- and 8-bit.
+[Conversion metadata schema](https://github.com/tensorflow/tensorflow/blob/master/tensorflow/compiler/mlir/lite/schema/conversion_metadata.fbs) · [LiteRT model card](https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm)
 
-Both locally renamed files match the size and published LFS SHA-256 for the
-[2,048-token mixed-precision weights](https://huggingface.co/litert-community/embeddinggemma-300m/blob/459f1d37fec9635eb1730ebdbc219bfc3226c8e7/embeddinggemma-300M_seq2048_mixed-precision.tflite)
-and [SentencePiece tokenizer](https://huggingface.co/litert-community/embeddinggemma-300m/blob/459f1d37fec9635eb1730ebdbc219bfc3226c8e7/sentencepiece.model).
-The model card describes int4 weights for embeddings, feedforward and
-projections, and int8 attention. The exact weights exporter, commands, and
-calibration record are still missing. [Model card](https://huggingface.co/litert-community/embeddinggemma-300m)
+## EmbeddingGemma 2 Text 270M
+
+The downloaded 164,626,432-byte CPU/GPU container matches the publisher's
+SHA-256. It includes a SentencePiece BPE tokenizer and two TFLite models.
+Both record TensorFlow `2.22.0`, API version `2`, `TF_SAVED_MODEL` and
+`QUANTIZATION_AWARE_TRAINING`. The two model sections have separate external
+weight sections inside the same container. The publisher specifies int4
+per-channel weights for the transformer and embedder.
+[Pinned publisher artifact](https://huggingface.co/litert-community/embeddinggemma-2-text-270m-litert-lm/blob/9be6e8b90982095dc05c2bd162e4b954ee4dbac7/embeddinggemma-2-text-270m.litertlm) · [Model card](https://huggingface.co/litert-community/embeddinggemma-2-text-270m-litert-lm/blob/9be6e8b90982095dc05c2bd162e4b954ee4dbac7/README.md)
+
+Mindlayer uses the native LiteRT-LM Kotlin embedding engine with a 2,048-token
+limit and an embedded BPE tokenizer. It returns 768, 512, 256 or 128 dimensions
+under model ID `embeddinggemma-2-text-270m`. Rebuild stored vector indexes
+before comparing new embeddings. The Kotlin API supplies vectors without
+token counts, so the existing result field uses zero for unavailable.
+[LiteRT-LM embedding API](https://developers.google.com/edge/litert-lm/embedding_models#kotlin)
+
+Two Binder tests passed on the existing Android 37.2 x86_64 emulator
+with 16 KB pages and 10,424,348,672 bytes of kernel-reported RAM.
+CPU inference returned a normalized 768-dimensional vector, and two
+different texts produced distinct 128-dimensional vectors. Both tests used
+the pinned downloaded container. The LiteRT-LM JNI library links against
+`libLiteRt.so`. Its published POM declares LiteRT 2.4.1. The 2.4.2 trial
+crashed during engine initialization. [LiteRT-LM 0.20.1 Maven POM](https://dl.google.com/dl/android/maven2/com/google/ai/edge/litertlm/litertlm-android/0.20.1/litertlm-android-0.20.1.pom)
+
+## Publisher records still needed
+
+The embedded converter fields identify one stage of each export. Google's
+Gemma 4 export guide describes how to produce a new artifact. The ledger
+still needs a publisher export manifest or attestation tied to the two
+published file hashes. [Gemma 4 export guide](https://gemma.ai/deployment/litert/)
+
+- **Gemma 4 E2B** `181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c`
+  with container UUID `2fa073f5-2d5e-44ff-8bb9-64d926dc40e2`.
+- **EmbeddingGemma 2 Text 270M** `2d079ee2f6f066b1f368e8d7c819f55214eaef1d0513b312321901f30ab286fb`
+  with container UUID `a9b53e53-46c2-4bf3-a5b1-aa5043bdc029`.
+
+For each file, request the immutable checkpoint revision and digest, exporter,
+quantizer and packaging tool revisions, the exact commands and configuration,
+and any calibration inputs or confirmation that no separate calibration was
+used. The quantization-aware training flag establishes the declared conversion
+mode. Separate calibration remains unverified for both binaries.
 
 ## PaddleOCR
 
@@ -109,22 +148,26 @@ it in a subsequent release candidate.
 
 ## Model license materials
 
-The release source set includes the [model license folder](../../app/src/release/assets/model-licenses/).
-The Apache license text comes from the Apache Software Foundation. The
-EmbeddingGemma agreement and use policy are copies of Google's published
-plain-text exports. The notice identifies each upstream model and Mindlayer's
-changes. The signed-bundle task checks for all four files in the base module.
-[Apache license text](https://www.apache.org/licenses/LICENSE-2.0.txt) · [Gemma agreement copy](https://gemma.ai/resources/terms.md.txt) · [Gemma use policy copy](https://gemma.ai/resources/prohibited-use.md.txt)
+All three model families in the candidate use Apache 2.0. The release
+includes the Apache license text and a notice that identifies each upstream
+model and Mindlayer's changes. The bundle check verifies the two files in
+the base module and the exact contents of the embedding asset pack.
+[Packaged files](../../app/src/release/assets/model-licenses/) · [Gemma Apache license](https://gemma.ai/resources/apache-2/) · [EmbeddingGemma 2 license](https://gemma.ai/models/embeddinggemma/model-card-v2/)
+
+Local packaging verification used a disposable key. Bundletool validated
+the four asset packs and the base manifest for `com.adsamcik.mindlayer`
+`1.0.0-alpha.11` (10000011). All seven packaged model payloads matched the
+ledger, and the two license files matched the repository copies byte for
+byte. The Play upload certificate and Play-installed pairing remain open.
 
 ## Before Play distribution
 
 - Recover the missing publisher and converter records listed in the ledger.
   For OCR, retain the workflow revision, dispatch inputs, source archive
   SHA-256 values, and output hashes for the actual build.
-- Verify model-specific license copies, notices, and modification attribution
-  in the exact bundle. Use the [tester agreement and enrollment steps](../project/PLAY_INTERNAL_TESTER_TERMS.md)
-  to provide the required materials and obtain acceptance before track access.
-  [Gemma 4 license](https://gemma.ai/resources/apache-2/) · [EmbeddingGemma terms](https://gemma.ai/resources/terms/#31-distribution-and-redistribution)
+- Verify the Apache license, model notices and exact embedding pack contents
+  in the upload-signed bundle. Use the normal internal-track invitation.
+  [Release guide](../project/RELEASE.md#3-uploading-to-the-play-console)
 - Run `scripts/validate-model-provenance.ps1 -RequireComplete` after building
   with the verified cache. The gate currently fails with `releaseReady: false`.
   Google Play's internal track distributes the bundle to testers. Use the
