@@ -4,9 +4,15 @@
   "releaseReady": false,
   "releaseBlockers": [
     "Recover the publisher's converter versions, export commands, and calibration evidence for the exact Gemma 4 and EmbeddingGemma exports.",
-    "Recover the original PaddleOCR run inputs and PaddleX archive digests, or qualify a new conversion with immutable input and output records.",
     "Verify the prepared model license files in the exact Play bundle and approve the EmbeddingGemma tester agreement before collecting acceptance and granting track access."
   ],
+  "latestPaddleOcrConversion": {
+    "run": "https://github.com/adsamcik/Mindlayer/actions/runs/49600936665",
+    "workflowRevision": "05b6489de58b949e4a1565d303c252881da41e99",
+    "artifactId": 16910275340,
+    "artifactSha256": "954dea0da92a834b84adb1c125550e5736a251ca86c5019185e0db7b455304da",
+    "reproducedReleasePins": ["ocr-detection", "ocr-recognition", "ocr-orientation", "ocr-dictionary"]
+  },
   "runtimes": [
     {
       "id": "litert-lm",
@@ -183,18 +189,18 @@
       "sha256": "497da16bd4559fae8ba04c699379aaf74999646ebb1f2cbc1cfcba8b5fcbd21b",
       "runtime": "litert",
       "source": {
-        "status": "unverified",
+        "status": "verified",
         "uri": "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-OCRv5_mobile_det_infer.tar",
-        "revision": null,
+        "revision": "sha256:50446e5d01ac2a73d5319c89513281f6578414c888c602f9af13f93feefffc58",
         "currentArchiveSha256": "50446e5d01ac2a73d5319c89513281f6578414c888c602f9af13f93feefffc58",
         "currentPublisherRevision": "0d63e78e2b680928f6b1747d76a08db6e645efb7"
       },
       "conversion": {
-        "status": "unverified",
-        "toolchain": ["paddle2onnx 2.1.0 (workflow default)", "onnx2tf 2.4.0 (workflow default)", "TensorFlow 2.19.1", "onnxsim 0.6.3"],
-        "command": "Detection path in the workflow at 85f02760fd5a8a557e8200f2a4bb09e2f47c1a25.",
-        "quantization": "The workflow exports float32.",
-        "calibration": "No calibration in the workflow's float32 export."
+        "status": "verified",
+        "toolchain": ["Python 3.12.16", "paddle2onnx 2.1.0", "onnx2tf 2.4.0", "TensorFlow 2.19.1", "onnxsim 0.6.3"],
+        "command": "Detection path at 05b6489de58b949e4a1565d303c252881da41e99, reproduced byte for byte in run 49600936665.",
+        "quantization": "Float32 export.",
+        "calibration": "No calibration in the float32 export."
       },
       "license": {
         "status": "unverified",
@@ -211,18 +217,18 @@
       "sha256": "5968e0dacda329f27ae7c7820d6bfece90ddfddd907728078a6493034800fae9",
       "runtime": "litert",
       "source": {
-        "status": "unverified",
+        "status": "verified",
         "uri": "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-OCRv5_mobile_rec_infer.tar",
-        "revision": null,
+        "revision": "sha256:566b9512b34e34a9f0db54d87b51fa5a0b9ed2cf1ab7e49728cc0b8b5a64f414",
         "currentArchiveSha256": "566b9512b34e34a9f0db54d87b51fa5a0b9ed2cf1ab7e49728cc0b8b5a64f414",
         "currentPublisherRevision": "682f20538d8c086cb2128e5cfac775e6c4904e85"
       },
       "conversion": {
-        "status": "unverified",
-        "toolchain": ["paddle2onnx 2.1.0 (workflow default)", "onnx2tf 2.4.0 (workflow default)", "TensorFlow 2.19.1", "onnxsim 0.6.3"],
-        "command": "Recognition path in the workflow at 85f02760fd5a8a557e8200f2a4bb09e2f47c1a25.",
-        "quantization": "The workflow exports float32.",
-        "calibration": "No calibration in the workflow's float32 export."
+        "status": "verified",
+        "toolchain": ["Python 3.12.16", "paddle2onnx 2.1.0", "onnx2tf 2.4.0", "TensorFlow 2.19.1", "onnxsim 0.6.3"],
+        "command": "Recognition path at 05b6489de58b949e4a1565d303c252881da41e99, reproduced byte for byte in run 49600936665.",
+        "quantization": "Float32 export.",
+        "calibration": "No calibration in the float32 export."
       },
       "license": {
         "status": "unverified",
@@ -239,18 +245,18 @@
       "sha256": "5f56f02d24175cd582a2ca94c6895fd173f99d01d37c17806cc38e16392333df",
       "runtime": "litert",
       "source": {
-        "status": "unverified",
+        "status": "verified",
         "uri": "https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-LCNet_x0_25_textline_ori_infer.tar",
-        "revision": null,
+        "revision": "sha256:268d9aea61461c3d4a5a32752e5b920e8af2ee0a002362f6ba5cd39638fa2c3a",
         "currentArchiveSha256": "268d9aea61461c3d4a5a32752e5b920e8af2ee0a002362f6ba5cd39638fa2c3a",
         "currentPublisherRevision": "4c2929737c2f1f426581709b824209c08af063a9"
       },
       "conversion": {
-        "status": "unverified",
-        "toolchain": ["paddle2onnx 2.1.0 (workflow default)", "onnx2tf 2.4.0 (workflow default)", "TensorFlow 2.19.1", "onnxsim 0.6.3"],
-        "command": "Text-line orientation path in the workflow at 85f02760fd5a8a557e8200f2a4bb09e2f47c1a25.",
-        "quantization": "The workflow exports float32.",
-        "calibration": "No calibration in the workflow's float32 export."
+        "status": "verified",
+        "toolchain": ["Python 3.12.16", "paddle2onnx 2.1.0", "onnx2tf 2.4.0", "TensorFlow 2.19.1", "onnxsim 0.6.3"],
+        "command": "Text-line orientation path at 05b6489de58b949e4a1565d303c252881da41e99, reproduced byte for byte in run 49600936665.",
+        "quantization": "Float32 export.",
+        "calibration": "No calibration in the float32 export."
       },
       "license": {
         "status": "unverified",

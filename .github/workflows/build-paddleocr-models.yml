@@ -152,6 +152,7 @@ jobs:
           cp .github/workflows/build-paddleocr-models.yml "$evidence/workflow.yml"
           sha256sum .github/workflows/build-paddleocr-models.yml \
             scripts/build-paddleocr-models/{fetch-ci-inputs.sh,tflite_gpu_fixup.py,requirements-paddle2onnx.txt,requirements-onnx2tf.txt} \
+            scripts/build-paddleocr-models/PADDLEOCR_NOTICE.txt app/src/release/assets/model-licenses/Apache-2.0.txt \
             > "$evidence/recipe.sha256"
 
       - name: Convert Paddle -> ONNX
@@ -341,6 +342,8 @@ jobs:
           for tool in paddle2onnx onnx2tf; do
             ".venv-$tool/bin/python" -m pip freeze --all > "tflite-out/provenance/$tool-packages-after.txt"
           done
+          cp app/src/release/assets/model-licenses/Apache-2.0.txt tflite-out/LICENSE.txt
+          cp scripts/build-paddleocr-models/PADDLEOCR_NOTICE.txt tflite-out/NOTICE.txt
           cd tflite-out
           required_files=(
             paddleocr-ppocrv5-mobile-det.tflite
@@ -387,6 +390,8 @@ jobs:
             tflite-out/paddleocr-ppocrv5-mobile-rec.tflite
             tflite-out/paddleocr-ppocrv5-mobile-cls.tflite
             tflite-out/paddleocr-ppocrv5-mobile-dict.txt
+            tflite-out/LICENSE.txt
+            tflite-out/NOTICE.txt
             tflite-out/expected_shas.txt
             tflite-out/provenance/
           retention-days: 30
