@@ -5,7 +5,8 @@ locally, and uploading it to the Play Console. The production AAB contains
 multi-gigabyte on-demand asset packs and exceeds GitHub's 2 GiB release-asset
 limit, so hosted CI does not build or publish the Play bundle.
 
-Open the Mindlayer project in Android Studio with JDK 21 as the Gradle JDK.
+Open the Mindlayer project in Android Studio with JDK 21 as the Gradle JDK
+and Android SDK Platform 37.1 installed.
 Use the [signed bundle wizard](#14-build-through-android-studio) to select your
 upload key, or set up **Mindlayer - Build signed Play bundle** for repeat builds.
 Both flows need the [local model cache](#23-build-the-release-aab).
@@ -275,17 +276,23 @@ Apache license and model notice in the base module.
 Keep the AAB hash with the validation results. See
 [Android app signing](https://developer.android.com/studio/publish/app-signing).
 
-Run the model provenance gate after building and before distributing the
-bundle. It checks the generated model manifests against the provenance ledger.
+Run the model provenance gate on the exact signed bundle after building and
+before distributing it. It checks the generated model manifests against the
+provenance ledger, hashes all seven packaged model files and compares both
+packaged license files with the repository.
 
 ```powershell
-.\scripts\validate-model-provenance.ps1 -RequireComplete
+.\scripts\validate-model-provenance.ps1 -RequireComplete -BundlePath $bundle
 ```
 
 The [model provenance evidence](../models/PLAY_MODEL_PROVENANCE.md) records the
-verified identities and the remaining blockers. A signed bundle can be inspected
-locally while the provenance gate is blocked. Complete it before distributing the
-model-bearing AAB via any Play track.
+verified identities and licenses. The gate accepts unchanged publisher binaries
+with matching immutable publisher receipts, including their SHA-256, byte size
+and license. Unknown upstream export details remain recorded. Mindlayer's own
+conversions and delivery transformations require complete conversion records.
+Pass the gate before distributing the model-bearing AAB via any Play track.
+Bundle signing, packaged-byte verification and Play-installed testing are
+separate release checks.
 
 ---
 

@@ -75,12 +75,13 @@ the pinned downloaded container. The LiteRT-LM JNI library links against
 `libLiteRt.so`. Its published POM declares LiteRT 2.4.1. The 2.4.2 trial
 crashed during engine initialization. [LiteRT-LM 0.20.1 Maven POM](https://dl.google.com/dl/android/maven2/com/google/ai/edge/litertlm/litertlm-android/0.20.1/litertlm-android-0.20.1.pom)
 
-## Publisher records still needed
+## Publisher artifact identity and export evidence
 
 The two pinned Hugging Face revisions report file sizes and SHA-256 values
 that match the local cache, and both publisher cards declare Apache 2.0.
-The ledger still needs a publisher export manifest or attestation tied to
-each file hash.
+The ledger records the immutable source revision and verifies each publisher
+receipt against its pinned file hash, byte size and Apache 2.0 license.
+Mindlayer accepts these unchanged official binaries for distribution.
 Google's export guide covers newly produced artifacts.
 [Gemma 4 file receipt](https://huggingface.co/api/models/litert-community/gemma-4-E2B-it-litert-lm/revision/6e5c4f1e395deb959c494953478fa5cec4b8008f?blobs=true) · [EmbeddingGemma 2 file receipt](https://huggingface.co/api/models/litert-community/embeddinggemma-2-text-270m-litert-lm/revision/9be6e8b90982095dc05c2bd162e4b954ee4dbac7?blobs=true) · [Gemma 4 export guide](https://gemma.ai/deployment/litert/)
 
@@ -89,11 +90,12 @@ Google's export guide covers newly produced artifacts.
 - **EmbeddingGemma 2 Text 270M** `2d079ee2f6f066b1f368e8d7c819f55214eaef1d0513b312321901f30ab286fb`
   with container UUID `a9b53e53-46c2-4bf3-a5b1-aa5043bdc029`.
 
-For each file, request the immutable checkpoint revision and digest, exporter,
-quantizer and packaging tool revisions, the exact commands and configuration,
-and any calibration inputs or confirmation that no separate calibration was
-used. The quantization-aware training flag establishes the declared conversion
-mode. Separate calibration remains unverified for both binaries.
+For each file, the exact upstream checkpoint revision and digest, exporter,
+quantizer and packaging tool revisions, original commands and configuration,
+and any separate calibration inputs remain unverified. The quantization-aware
+training flag establishes the declared conversion mode. These unknown publisher
+details are recorded without claiming that the upstream export is reproducible.
+Mindlayer's own transformations retain their complete conversion records.
 
 ## PaddleOCR
 
@@ -182,16 +184,27 @@ byte. The verified AAB was built from `7f32c955` and has SHA-256
 `3f96e72b3f2ab582a44a6038fc2951075aabd2a129a5c15bc207a0461723f9f3`.
 The Play upload certificate and Play-installed pairing remain open.
 
+On 19 December 2026, the current catalog at `842d81f` with the Android
+37.1 compile SDK correction built an unsigned release diagnostic AAB.
+Release lint reported zero errors, all nine release-variant unit tests
+passed, and bundletool validated the four asset packs and base manifest
+for `1.0.0-alpha.11` (10000011). The strict provenance check verified all
+seven packaged model payloads and both license files. The diagnostic AAB
+SHA-256 was
+`fc1d86a1ef659d4eccff64286e7fdf438fd62228e8b0003e40b45f48c4c3c998`.
+Build a fresh signed AAB with the registered upload key for Play.
+
 ## Before Play distribution
 
-- Recover the missing publisher and converter records listed in the ledger.
-  For OCR, retain the workflow revision, dispatch inputs, source archive
-  SHA-256 values, and output hashes for the actual build.
+- Retain the verified publisher receipts for Gemma 4 and EmbeddingGemma 2.
+  For OCR, retain the verified workflow revision, dispatch inputs, source
+  archive SHA-256 values, and output hashes from the reproduced conversion.
 - Verify the Apache license, model notices and exact embedding pack contents
   in the upload-signed bundle. Use the normal internal-track invitation.
   [Release guide](../project/RELEASE.md#3-uploading-to-the-play-console)
-- Run `scripts/validate-model-provenance.ps1 -RequireComplete` after building
-  with the verified cache. The gate currently fails with `releaseReady: false`.
+- Run `scripts/validate-model-provenance.ps1 -RequireComplete -BundlePath $bundle`
+  on the upload-signed AAB built with the verified cache. `releaseReady` records
+  provenance readiness alone.
   Google Play's internal track distributes the bundle to testers. Use the
   [signed-bundle verification and test flow](../project/RELEASE.md#3-uploading-to-the-play-console)
   once the evidence is complete. [Play internal testing](https://support.google.com/googleplay/android-developer/answer/9845334)

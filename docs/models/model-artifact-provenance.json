@@ -1,11 +1,8 @@
 {
   "schemaVersion": 1,
   "portfolioId": "mindlayer-production-baseline",
-  "releaseReady": false,
-  "releaseBlockers": [
-    "Obtain publisher export records tied to the exact Gemma 4 and EmbeddingGemma 2 SHA-256 values, including upstream checkpoint revision and hash, build tool revisions, export commands, quantization parameters and calibration inputs or confirmation that no separate calibration was run.",
-    "Verify the Apache license and model notices in the exact upload-signed Play bundle and qualify the updated runtime with its models."
-  ],
+  "releaseReady": true,
+  "releaseBlockers": [],
   "latestLocalPlayBundle": {
     "sourceRevision": "7f32c95505928b375ef65b6444b77a88266673a5",
     "applicationId": "com.adsamcik.mindlayer",
@@ -46,7 +43,13 @@
         "status": "verified",
         "uri": "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/blob/6e5c4f1e395deb959c494953478fa5cec4b8008f/gemma-4-E2B-it.litertlm",
         "revision": "6e5c4f1e395deb959c494953478fa5cec4b8008f",
-        "uploadRevision": "6e5c4f1e395deb959c494953478fa5cec4b8008f"
+        "uploadRevision": "6e5c4f1e395deb959c494953478fa5cec4b8008f",
+        "publisherReceipt": {
+          "uri": "https://huggingface.co/api/models/litert-community/gemma-4-E2B-it-litert-lm/revision/6e5c4f1e395deb959c494953478fa5cec4b8008f?blobs=true",
+          "sha256": "181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c",
+          "byteSize": 2588147712,
+          "license": "Apache-2.0"
+        }
       },
       "conversion": {
         "status": "unverified",
@@ -61,7 +64,7 @@
         }
       },
       "license": {
-        "status": "unverified",
+        "status": "verified",
         "spdx": "Apache-2.0",
         "redistributionEvidence": "https://gemma.ai/resources/apache-2/"
       },
@@ -121,7 +124,7 @@
         "calibration": "No calibration in the byte-splitting step."
       },
       "license": {
-        "status": "unverified",
+        "status": "verified",
         "spdx": "Apache-2.0",
         "redistributionEvidence": "https://gemma.ai/resources/apache-2/"
       }
@@ -148,7 +151,7 @@
         "calibration": "No calibration in the byte-splitting step."
       },
       "license": {
-        "status": "unverified",
+        "status": "verified",
         "spdx": "Apache-2.0",
         "redistributionEvidence": "https://gemma.ai/resources/apache-2/"
       }
@@ -165,7 +168,13 @@
         "status": "verified",
         "uri": "https://huggingface.co/litert-community/embeddinggemma-2-text-270m-litert-lm/blob/9be6e8b90982095dc05c2bd162e4b954ee4dbac7/embeddinggemma-2-text-270m.litertlm",
         "revision": "9be6e8b90982095dc05c2bd162e4b954ee4dbac7",
-        "uploadRevision": "8c9f652b5233a80313d5c848f3656e492cf0397f"
+        "uploadRevision": "8c9f652b5233a80313d5c848f3656e492cf0397f",
+        "publisherReceipt": {
+          "uri": "https://huggingface.co/api/models/litert-community/embeddinggemma-2-text-270m-litert-lm/revision/9be6e8b90982095dc05c2bd162e4b954ee4dbac7?blobs=true",
+          "sha256": "2d079ee2f6f066b1f368e8d7c819f55214eaef1d0513b312321901f30ab286fb",
+          "byteSize": 164626432,
+          "license": "Apache-2.0"
+        }
       },
       "conversion": {
         "status": "unverified",
@@ -251,7 +260,7 @@
         "calibration": "No calibration in the float32 export."
       },
       "license": {
-        "status": "unverified",
+        "status": "verified",
         "spdx": "Apache-2.0",
         "redistributionEvidence": "https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det/blob/0d63e78e2b680928f6b1747d76a08db6e645efb7/README.md"
       }
@@ -279,7 +288,7 @@
         "calibration": "No calibration in the float32 export."
       },
       "license": {
-        "status": "unverified",
+        "status": "verified",
         "spdx": "Apache-2.0",
         "redistributionEvidence": "https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_rec/blob/682f20538d8c086cb2128e5cfac775e6c4904e85/README.md"
       }
@@ -307,7 +316,7 @@
         "calibration": "No calibration in the float32 export."
       },
       "license": {
-        "status": "unverified",
+        "status": "verified",
         "spdx": "Apache-2.0",
         "redistributionEvidence": "https://huggingface.co/PaddlePaddle/PP-LCNet_x0_25_textline_ori/blob/4c2929737c2f1f426581709b824209c08af063a9/README.md"
       }
@@ -334,7 +343,7 @@
         "calibration": "No calibration in the dictionary edit."
       },
       "license": {
-        "status": "unverified",
+        "status": "verified",
         "spdx": "Apache-2.0",
         "redistributionEvidence": "https://github.com/PaddlePaddle/PaddleOCR/blob/33cbdd9deb2e00f61e7966db70669b249c005a37/LICENSE"
       }

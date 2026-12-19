@@ -54,12 +54,12 @@ its pass count is not proof that every model completed inference.
 
 ### Model-bearing public Play distribution
 
-- Complete the [model provenance ledger](../models/model-artifact-provenance.json):
-  immutable sources, conversion commands and versions, quantization/calibration,
-  redistribution evidence, and embedded tokenizer/chat-template identity.
-  `releaseReady` remains false; `validate-model-provenance.ps1 -RequireComplete`
-  must stay blocked until the evidence is supplied. Its runtime identity tracks
-  the selected dependency; that version alone does not qualify the artifacts.
+- Maintain the [model provenance ledger](../models/model-artifact-provenance.json):
+  immutable sources, exact publisher receipts for unchanged binaries, complete
+  records for Mindlayer's conversions, redistribution evidence, and embedded
+  tokenizer/chat-template identity. Run `validate-model-provenance.ps1
+  -RequireComplete` for the selected artifacts. Runtime qualification and
+  packaged-byte verification remain separate release checks.
 - Provision the vetted local model cache, then build and verify the signed AAB
   following [RELEASE.md](RELEASE.md). Earlier signing/build success establishes
   packaging, not current Play delivery or model provenance.

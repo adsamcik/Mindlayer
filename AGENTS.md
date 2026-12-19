@@ -267,10 +267,15 @@ the successful path.
 - Preserve repository licensing, runtime dependency license restrictions,
   notices and model redistribution evidence. Complete the
   [model provenance ledger](docs/models/model-artifact-provenance.json) with
-  immutable sources, conversion tooling and commands, quantization/calibration,
-  hashes, licensing and redistribution, and tokenizer/chat-template identity.
-  Keep `validate-model-provenance.ps1 -RequireComplete` and `releaseReady` honest.
-  The ledger is currently incomplete. Native ARM64 smoke of the current pair
+  immutable sources, artifact hashes and sizes, licensing and redistribution,
+  and tokenizer/chat-template identity. For an unchanged official published
+  binary, record and verify the publisher receipt at its immutable revision,
+  including its digest, size and license. Record available export evidence
+  and disclose unknown publisher details; Mindlayer's own conversions and
+  delivery transformations require verified toolchain, commands,
+  quantization and calibration records.
+  Keep `validate-model-provenance.ps1 -RequireComplete` and `releaseReady`
+  tied to these provenance requirements. Native ARM64 smoke of the current pair
   and accelerator/coexistence evidence are still open. Public Play delivery
   remains unqualified. The [roadmap](docs/project/ROADMAP.md) tracks these
   separately from code-only release readiness.

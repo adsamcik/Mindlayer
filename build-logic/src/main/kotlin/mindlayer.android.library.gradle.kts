@@ -13,7 +13,11 @@ plugins {
 }
 
 android {
-    compileSdk = Mindlayer.COMPILE_SDK
+    compileSdk {
+        version = release(Mindlayer.COMPILE_SDK) {
+            minorApiLevel = Mindlayer.COMPILE_SDK_MINOR
+        }
+    }
 
     defaultConfig {
         minSdk = Mindlayer.MIN_SDK

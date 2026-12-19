@@ -7,6 +7,8 @@ import org.gradle.api.JavaVersion
  */
 object Mindlayer {
     const val COMPILE_SDK = 37
+    // Compose 1.13.1 requires the Android 37.1 compile-time APIs.
+    const val COMPILE_SDK_MINOR = 1
     const val MIN_SDK = 26
     const val TARGET_SDK = 37
 

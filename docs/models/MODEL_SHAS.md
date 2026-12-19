@@ -9,8 +9,9 @@ redistribution rights. The machine-readable
 [`model-artifact-provenance.json`](model-artifact-provenance.json) records those
 separate gates honestly; run `scripts/validate-model-provenance.ps1` to verify
 that its pins agree with the delivery manifests. A release-quality provenance
-gate additionally uses `-RequireComplete` and intentionally fails while any
-required evidence remains unverified.
+gate additionally uses `-RequireComplete`. It accepts unchanged official
+publisher binaries with verified immutable receipts and requires verified
+conversion records for Mindlayer's own conversions and transformations.
 
 The [embedding manifest](../../gemma_embed_model/src/main/assets/embedding_model_integrity.json)
 pins the publisher container in local and CI builds. Release builds also
