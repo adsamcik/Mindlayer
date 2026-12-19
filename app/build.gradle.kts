@@ -1092,15 +1092,16 @@ kotlin {
 }
 
 tasks.withType<Test> {
-    // Tests inherit the Gradle JVM (Java 21 from the CI setup-java step) to
-    // avoid Gradle's toolchain resolver auto-provisioning Temurin 21.0.10,
-    // which has a deterministic SIGSEGV in G1SATBMarkQueueSet::filter under
-    // Robolectric's classloading pattern.
+    // LiteRT-LM 0.20.1 ships class-file version 69 (Java 25). Use a
+    // separate JVM test launcher while Gradle runs on 21 and Android code
+    // continues targeting JVM 17.
+    javaLauncher.set(javaToolchains.launcherFor {
+        languageVersion.set(JavaLanguageVersion.of(25))
+    })
     //
-    // The same SIGSEGV reproduces on JBR-21.0.9 with the default -Xmx512m
-    // gradle worker heap; switching to ParallelGC and bumping the heap
-    // sidesteps the G1 marking bug. Both flags are safe across Temurin /
-    // JBR / Microsoft / Azul.
+    // Earlier Java 21 test workers crashed in G1SATBMarkQueueSet::filter
+    // under Robolectric's classloading pattern. Retain the proven ParallelGC
+    // configuration and heap size on the new launcher.
     maxHeapSize = "2g"
     jvmArgs(
         "-XX:+UseParallelGC",

@@ -7,7 +7,7 @@
 
 | Tool | Version | Notes |
 |---|---|---|
-| JDK | 17 (build) — but tests run on 21 in CI, see [Java 21 gotcha](#%EF%B8%8F-the-java-21-test-runtime-gotcha) | `compileOptions { sourceCompatibility/targetCompatibility = VERSION_17 }` and `kotlin { jvmTarget = JVM_17 }` |
+| JDK | 21 (Gradle), 25 (app JVM tests), 17 (Android bytecode) | `compileOptions { sourceCompatibility/targetCompatibility = VERSION_17 }` and `kotlin { jvmTarget = JVM_17 }` |
 | Android SDK | `compileSdk 37`, `minSdk 26`, `targetSdk 37` | `compileSdk 37` required by Compose BOM 2026.05.01 alpha (1.12.0-alpha03 / material3 1.5.0-alpha20); `targetSdk 37` = Android 17 / API 37 |
 | Gradle | wrapper-managed (`gradlew`) | Plugin: AGP 9.2.1 |
 | Kotlin | 2.3.21 (KSP 2.3.8) | `kotlin.code.style=official` |
@@ -71,26 +71,17 @@ dashboard. Standard PAD packs are `:gemma_model` + `:gemma_model_part_2`,
 | `publishVersion` | `-PpublishVersion=X.Y.Z` or CI from `v*` tag | SDK/shared artifact version | `0.1.0` |
 | `keystore.properties` | repo root (gitignored) | Optional direct-Gradle release signing — see `docs/project/RELEASE.md`; Android Studio injects wizard credentials instead | absent → direct release packaging fails |
 
-## ⚠️ The Java 21 test-runtime gotcha
+## Java toolchains for JVM tests
 
-CI runs Gradle on **Java 21 (Temurin)** while compiling app bytecode to JVM 17:
+Gradle uses Java 21 and Android bytecode targets Java 17. LiteRT-LM 0.20.1
+ships Java 25 class files (version 69), so `:app` JVM tests explicitly
+select a Java 25 launcher. The CI and publish test jobs install both JDKs.
+Gradle discovers the test JDK through its toolchain detection or
+`JAVA_HOME_25_X64`.
 
-```yaml
-# .github/workflows/ci.yml
-- name: Set up JDK 21 (compile target 17)
-  uses: actions/setup-java@v5
-  with:
-    java-version: '21'        # Gradle/test runtime; app bytecode still targets 17
-    distribution: 'temurin'
-```
-
-Reasons (do not "fix" this):
-
-1. The Kotlin/Android **build** is compiled to JVM 17 bytecode (see `compileOptions` and `kotlin.compilerOptions.jvmTarget`).
-2. **Tests inherit the Gradle JVM** — Robolectric on Temurin **17** would auto-provision Temurin **21.0.10**, which has a deterministic `SIGSEGV` in `G1SATBMarkQueueSet::filter` under Robolectric's classloading pattern. Running Gradle on 21 from the start avoids that auto-provision.
-3. There's a comment in `app/build.gradle.kts` warning future readers about this.
-
-If you change CI Java setup or local JDK, run the unit-test suite end-to-end before pushing — the SIGSEGV reproduces reliably on the wrong combination.
+The configured ParallelGC and 2 GB test-worker heap preserve the workaround
+for earlier Robolectric G1 marking crashes. Run the entire unit-test suite
+before pushing a change to the Java configuration.
 
 ## CI overview (`.github/workflows/ci.yml`)
 
@@ -124,7 +115,7 @@ R8/proguard rules: `app/proguard-rules.pro`, `sdk/consumer-rules.pro`, `shared/c
 |---|---|---|
 | `CONSENT_REQUIRED` / `MindlayerErrorCode.CONSENT_REQUIRED` (`6005`) | First real AIDL call from an app without an approved `(pkg, signingCertSha256)` consent row. | Launch the consent-Intent flow: call `requestConsentChallenge()` directly or use `MindlayerConsent.requestConsent(context)`, then have the user approve the Mindlayer prompt. There is no dashboard **Approve** button and no `seedIfEmpty`. |
 | `BadParcelableException` / method-not-found at runtime when calling AIDL | A stale build, or an old SDK consumer compiled against a different `IMindlayerService` revision. | Rebuild against the current `:sdk` AIDL (the single source of truth in `sdk/src/main/aidl/`). `:app` has no AIDL of its own to drift. |
-| Robolectric tests SIGSEGV (`G1SATBMarkQueueSet::filter`) | Wrong JDK on the Gradle test runtime. | Use Java 21 for Gradle (see Java 21 gotcha above). Don't auto-provision Temurin 17 toolchain. |
+| Robolectric tests SIGSEGV (`G1SATBMarkQueueSet::filter`) | Earlier JVM G1 marking crash in test workers. | Preserve the ParallelGC and heap settings in `app/build.gradle.kts`. |
 | `IllegalStateException: SQLCipher not loaded` | First boot after install, native lib missing. | Code already guards with `try { System.loadLibrary("sqlcipher") } catch (_: UnsatisfiedLinkError) { }`. Ensure `libs.sqlcipher.android` is on the classpath. |
 | Engine init never returns | Backend-fallback chain is exhausted (NPU → GPU → CPU). | Check `EngineManager.lastGpuFailureReason`. Inspect `adb logcat -s "Mindlayer.EngineManager:D"`. |
 | Model not found | `gemma-4-E2B-it.litertlm` missing in delivered private storage or a debug sideload directory. | Download Chat & vision from the dashboard Models tab, or use the dev sideload workflow. |

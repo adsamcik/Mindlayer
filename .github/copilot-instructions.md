@@ -23,7 +23,7 @@ Android service app (`com.adsamcik.mindlayer`) that loads a single LLM (Gemma 4 
 
 ## Tech stack
 
-- Kotlin 2.3.21 / JDK 17 bytecode (Gradle tests on JDK 21) / AGP 9.2.1 / `compileSdk 37`, `minSdk 26`, `targetSdk 37`
+- Kotlin 2.3.21 / JDK 17 bytecode (Gradle on JDK 21, app JVM tests on JDK 25) / AGP 9.2.1 / `compileSdk 37`, `minSdk 26`, `targetSdk 37`
 - Modules: `:app` (service+dashboard), `:sdk` (client SDK), `:sdk-camerax` (optional CameraX adapter), `:shared` (wire types), and four standard on-demand PAD packs (`:gemma_model`, `:gemma_model_part_2`, `:gemma_embed_model`, `:paddleocr_model`)
 - LiteRT-LM 0.12.0 + base LiteRT 2.1.5 for EmbeddingGemma, Jetpack Compose (BOM 2026.04.01), Room 2.8.4 + SQLCipher 4.15.0
 - Tests: JUnit 4, MockK, Robolectric (sdk=33), Turbine, kotlinx-coroutines-test
@@ -96,7 +96,8 @@ The PR template asks for explicit confirmation that AIDL changes are mirrored. D
 ./gradlew :app:assembleDebug
 ```
 
-⚠️ CI's `Set up JDK 21 (compile target 17)` steps install **Java 21** by design — see `.github/context/DEVELOPMENT.md#%EF%B8%8F-the-java-21-test-runtime-gotcha`. Don't "fix" it.
+CI uses Java 21 for Gradle and Java 25 for app JVM tests. See
+`.github/context/DEVELOPMENT.md#java-toolchains-for-jvm-tests`.
 
 **Commits use Conventional Commits**: `feat(scope):`, `fix:`, `ci:`, `test:`, `docs:`, `refactor:`, `chore(release):`. Keep them atomic, run tests before committing, and include this trailer for AI-authored commits:
 
@@ -167,9 +168,9 @@ git -C C:\Users\adam-\GitHub\Mindlayer worktree add `
 Copy-Item C:\Users\adam-\GitHub\Mindlayer\local.properties `
   C:\Users\adam-\GitHub\Mindlayer-<short-name>\
 
-# 2. Put the JDK 21 toolchain on PATH for tests (LiteRT-LM `Backend` is
-#    class-file v65; tests fail on JDK 17). The Gradle wrapper just runs
-#    `java.exe` from PATH and is JDK-agnostic — see DEVELOPMENT.md.
+# 2. Select JDK 21 for Gradle and install JDK 25 for the app's JVM tests.
+#    Gradle detects the Java 25 test launcher; set JAVA_HOME_25_X64 if
+#    the installation is not automatically detected.
 $env:PATH = "C:\Users\adam-\.gradle\jdks\jetbrains_s_r_o_-21-amd64-windows.2\bin;$env:PATH"
 
 # 3. Work, test, commit in the worktree.

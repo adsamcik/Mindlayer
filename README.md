@@ -65,12 +65,12 @@ handle.events.collect { event ->
 
 ### Building
 
-> **JDK 21 required.** LiteRT-LM is compiled for Java 21 class-file
-> version 65. Set `JAVA_HOME` to a JDK 21+ install before invoking
-> `./gradlew` — older JDKs hit `UnsupportedClassVersionError` on every
-> test class that touches the engine. CI uses `setup-java@v4` with
-> `java-version: 21`; locally point at any JDK 21 (Temurin, JetBrains
-> Runtime, Microsoft Build of OpenJDK).
+> **JDK 21 for Gradle, JDK 25 for app JVM tests.** LiteRT-LM 0.20.1
+> ships Java 25 class files (version 69). Keep JDK 21 as the Gradle JVM
+> and install JDK 25 for the app's separate test launcher. Gradle detects
+> installed toolchains automatically; set `JAVA_HOME_25_X64` to the JDK 25
+> installation if needed. CI installs both JDKs. Android bytecode continues
+> to target Java 17.
 
 ```bash
 # Build debug APK

@@ -196,17 +196,32 @@ class PaddleOcrAssetPackTest {
         // Versions must agree with the integrity manifest's converted_by
         // block — otherwise the manifest will lie about what produced the
         // artifacts.
+        val converted = readManifest().getValue("converted_by").jsonObject
+        for (tool in listOf("paddle2onnx", "onnx2tf")) {
+            val version = converted.getValue(tool).jsonPrimitive.content
+            assertTrue(
+                "Workflow must install $tool==$version (matches manifest converted_by).",
+                text.contains("\"$tool==$version\""),
+            )
+        }
+        val fetchScript = "scripts/build-paddleocr-models/fetch-ci-inputs.sh"
         assertTrue(
-            "Workflow must default paddle2onnx to 2.1.0 (matches manifest converted_by).",
-            text.contains("default: \"2.1.0\""),
+            "Workflow must fetch and verify pinned inputs.",
+            text.contains("run: bash $fetchScript"),
         )
+        val inputs = Files.readString(repoRoot().resolve(fetchScript))
+        val ledger = json.parseToJsonElement(
+            Files.readString(repoRoot().resolve("docs/models/model-artifact-provenance.json")),
+        ).jsonObject
+        val dictionary = ledger.getValue("artifacts").jsonArray
+            .map { it.jsonObject }
+            .single { it.getValue("id").jsonPrimitive.content == "ocr-dictionary" }
+        val source = dictionary.getValue("source").jsonObject
+        val revision = source.getValue("revision").jsonPrimitive.content
+        val sha256 = source.getValue("upstreamSha256").jsonPrimitive.content
         assertTrue(
-            "Workflow must default onnx2tf to 2.4.0 (matches manifest converted_by).",
-            text.contains("default: \"2.4.0\""),
-        )
-        assertTrue(
-            "Workflow must default the PaddleOCR ref to v3.5.0 (latest soaked).",
-            text.contains("default: \"v3.5.0\""),
+            "The workflow's dictionary inputs must match the pinned provenance.",
+            inputs.contains("revision=$revision") && inputs.contains(sha256),
         )
     }
 

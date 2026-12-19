@@ -244,8 +244,9 @@ the successful path.
   or deleting known-good data unnecessarily. The two packs are an
   application-level split of one model. Keep model availability truthful
   from delivery through engine readiness.
-- Use the Gradle wrapper, JDK 21 for Gradle/tests, and the repository's Java
-  targets, SDK levels, and version catalog. Authoritative settings are
+- Use the Gradle wrapper, JDK 21 for Gradle, JDK 25 for app JVM tests
+  (required by LiteRT-LM 0.20.1), and the repository's Java targets, SDK
+  levels, and version catalog. Authoritative settings are
   [build conventions](build-logic/src/main/kotlin/Mindlayer.kt),
   [the version catalog](gradle/libs.versions.toml), and
   [CI workflows](.github/workflows). Do not change them to make a check pass.

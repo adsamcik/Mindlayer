@@ -27,7 +27,10 @@ class ModelDeliveryCatalogTest {
         val ocr = ModelDeliveryCatalog.family(ModelFamily.OCR)
 
         assertEquals(listOf("gemma_embed_model"), embeddings.packNames)
-        assertEquals(2, embeddings.files.size)
+        assertEquals(
+            listOf("embeddinggemma-2-text-270m.litertlm"),
+            embeddings.files.map { it.filename },
+        )
         assertEquals(listOf("paddleocr_model"), ocr.packNames)
         assertEquals(4, ocr.files.size)
         assertTrue(embeddings.minimumFreeBytes > 0L)

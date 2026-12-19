@@ -35,7 +35,7 @@ class FooTest {
 }
 ```
 
-> Robolectric must run on **Java 21** (CI does this — see `DEVELOPMENT.md` for the Temurin SIGSEGV gotcha). If you change CI Java config or local toolchain, run unit tests end-to-end before pushing.
+> App JVM tests, including Robolectric, require **Java 25** for LiteRT-LM 0.20.1. Gradle runs on Java 21. Keep the configured test worker GC and heap settings; see `DEVELOPMENT.md`. If you change CI Java config or local toolchain, run unit tests end-to-end before pushing.
 
 ## MockK patterns
 

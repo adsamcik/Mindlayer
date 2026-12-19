@@ -151,7 +151,7 @@ val entries = mutableStateListOf<AllowlistEntry>()   // Compose-only, leaks UI s
 | Type | Tool | Where | Notes |
 |---|---|---|---|
 | Unit | JUnit 4 + MockK + `kotlinx-coroutines-test` | `<module>/src/test/kotlin/...` | Mirror package layout. |
-| Robolectric | JUnit 4 + `@RunWith(RobolectricTestRunner::class)` + `@Config(sdk = [33])` | Anywhere needing `Context`/Room | Java 21 runtime, see `DEVELOPMENT.md` for the Temurin gotcha. |
+| Robolectric | JUnit 4 + `@RunWith(RobolectricTestRunner::class)` + `@Config(sdk = [33])` | Anywhere needing `Context`/Room | Java 25 for app JVM tests; see `DEVELOPMENT.md` for toolchain details. |
 | Stream contracts | `TestPipeHelper` (`app/src/test/.../testutil/`) | IPC tests | Asserts framed-event sequences. |
 | Pipe protocol | `Turbine` for Flow assertions | SDK tests | |
 | SharedMemory | `@Ignore` on JVM | — | Needs real Android runtime; covered by `androidTest`. |
